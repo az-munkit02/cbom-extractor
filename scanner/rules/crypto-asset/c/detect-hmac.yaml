@@ -1,0 +1,21 @@
+rules:
+  - id: c-hmac
+    message: HMAC
+    severity: INFO
+    languages: [c, cpp]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(?:HMAC|HMAC_\w+|mbedtls_md_hmac\w*|wc_Hmac\w+)$
+
+  # libsodium crypto_auth is HMAC-SHA512-256 (crypto_auth.h, libsodium master, read 2026-12-15).
+  - id: c-libsodium-auth
+    message: HMAC-SHA512-256
+    severity: INFO
+    languages: [c, cpp]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^crypto_auth(?:_verify|_keygen|_hmacsha512256\w*)?$

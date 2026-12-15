@@ -1,0 +1,60 @@
+rules:
+  - id: c-ecdsa
+    message: ECDSA
+    severity: INFO
+    languages: [c, cpp]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(?:EC_KEY_\w+|ECDSA_\w+|mbedtls_ecdsa_\w+|wc_ecc_\w+)$
+      - pattern-not: EC_KEY_new_by_curve_name($C)
+
+  - id: c-ecdh
+    message: ECDH
+    severity: INFO
+    languages: [c, cpp]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(?:ECDH_\w+|mbedtls_ecdh_\w+)$
+
+  - id: c-ec-gen-curve
+    message: EC-$C
+    severity: INFO
+    languages: [c, cpp]
+    pattern: EVP_EC_gen("$C")
+
+  # libsodium: crypto_sign is Ed25519; crypto_box, crypto_kx and crypto_scalarmult use X25519 (headers, 2026-12-15).
+  - id: c-ed25519
+    message: Ed25519
+    severity: INFO
+    languages: [c, cpp]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(?:crypto_sign(?:_\w+)?|ED25519_\w+|wc_ed25519_\w+)$
+
+  - id: c-x25519
+    message: X25519
+    severity: INFO
+    languages: [c, cpp]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(?:crypto_box(?:_\w+)?|crypto_kx(?:_\w+)?|crypto_scalarmult(?:_\w+)?|X25519\w*|wc_curve25519_\w+)$
+
+  - id: c-x25519-constant
+    message: X25519
+    severity: INFO
+    languages: [c, cpp]
+    pattern-regex: \bMBEDTLS_ECP_DP_CURVE25519\b
+
+  - id: c-x448
+    message: X448
+    severity: INFO
+    languages: [c, cpp]
+    pattern-regex: \bMBEDTLS_ECP_DP_CURVE448\b

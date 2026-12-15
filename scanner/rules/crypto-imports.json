@@ -157,7 +157,9 @@
    "^\\s*#\\s*include\\s*<sys/sha\\.h>",
    "^\\s*#\\s*include\\s*<wolfssl/[A-Za-z0-9_./-]+>",
    "^\\s*@import\\s+CommonCrypto\\b",
-   "^\\s*@import\\s+Tink\\b"
+   "^\\s*@import\\s+Tink\\b",
+   "^\\s*#\\s*include\\s*[<\\\"](?:openssl|mbedtls|wolfssl|gnutls|nettle|sodium|botan|cryptopp|oqs|libssh2?|psa)/",
+   "^\\s*#\\s*include\\s*[<\\\"](?:jwt|crypt|sodium|gcrypt|argon2|xcrypt)\\.h[>\\\"]"
   ]
  },
  "rust": {

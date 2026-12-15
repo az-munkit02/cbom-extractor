@@ -22,6 +22,11 @@ cases |= {"PBKDF2-HMAC-sha256": "PBKDF2", "PBKDF2WithHmacSHA256": "PBKDF2", "bcr
           "DES3-MODE_CBC": "3DES", "BrainpoolP256R1": "ECDSA", "AES-128-CBC (Fernet)": "AES", "ECC-P-256": "ECDSA",
           "HMAC-SHA1 (itsdangerous default)": "HMAC", "TripleDES-CBC": "3DES", "ES256K": "ECDSA", "ECDH-ES": "ECDH",
           "RSA-OAEP-256": "RSA", "RSA1_5": "RSA", "A128CBC-HS256": "AES", "EdDSA": "EDDSA"}
+# C rule names (2026-12-15).
+cases |= {"aes_256_gcm": "AES", "des_ede3_cbc": "3DES", "des_cbc": "DES", "bf_cbc": "BLOWFISH", "BF": "BLOWFISH",
+          "X9_62_prime256v1": "ECDSA", "EC": "ECDSA", "EC-P-521": "ECDSA", "ml_kem_768": "ML-KEM", "SHA256-crypt": "SHA2",
+          "ARCFOUR": "RC4", "DES_ede3": "3DES", "chachapoly": "CHACHA20", "AES256": "AES", "RSA_PSS": "RSA",
+          "curve448": "ECDH", "DSS_SIGN": "DSA", "dilithium": "ML-DSA", "Kyber": "ML-KEM", "DH_EPHEM": "DH", "SHA_256": "SHA2", "Md5": "MD5"}
 bad = {k: (cs.family_of(k), v) for k, v in cases.items() if cs.family_of(k) != v}
 assert not bad, bad
 assert cs.assess("RSA", "RSA-1024 private-key", 1024)[0] == "disallowed"

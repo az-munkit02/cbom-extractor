@@ -1,0 +1,21 @@
+rules:
+  - id: c-dsa-size
+    message: DSA-$N
+    severity: INFO
+    languages: [c, cpp]
+    patterns:
+      - pattern: DSA_generate_parameters_ex($D, $N, ...)
+      - metavariable-regex:
+          metavariable: $N
+          regex: ^\d+$
+
+  - id: c-dsa
+    message: DSA
+    severity: INFO
+    languages: [c, cpp]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^DSA_\w+$
+      - pattern-not: DSA_generate_parameters_ex($D, $N, ...)

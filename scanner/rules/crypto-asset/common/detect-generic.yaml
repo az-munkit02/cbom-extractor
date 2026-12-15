@@ -2,7 +2,7 @@ rules:
   - id: crypto-literal-algorithm
     message: $ALG
     severity: INFO
-    languages: [java, kotlin, php, javascript, typescript, python, go, csharp, ruby]
+    languages: [java, kotlin, php, javascript, typescript, python, go, csharp, ruby, c, cpp]
     patterns:
       - pattern: '"$ALG"'
       - metavariable-regex:

@@ -29,3 +29,6 @@ fetch mastodon https://github.com/mastodon/mastodon.git 0de93163c80dbf94627cd8fc
 # Repos that use cloud KMS / Vault transit (2026-12-11).
 fetch sops https://github.com/getsops/sops.git 23ce5efa7f641259f5f81113f0caa5398f73000c
 fetch sigstore https://github.com/sigstore/sigstore.git 7ad6530c37d9ee23993421420cbcca659ecc9d45
+
+# C and C++ targets for the cipherscope absorption (2026-12-15).
+fetch curl https://github.com/curl/curl.git bd5fb7f1ec1070bccaddfd3bc0c08cbb2ce38d74

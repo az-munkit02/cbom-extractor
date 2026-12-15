@@ -62,6 +62,14 @@
   - why not drop: simulation on the 397 labeled findings: dropping removes all 28 dependency-track field-name FPs and 65 copies, but also 51 correct findings (authentik SAML and cert-generation choice lists: files list the options, other files run the crypto)
   - all 17 targets: 0 findings lost. Labeled targets: dependency-track 28/28 not-crypto tagged, 1/17 correct tagged; authentik 65/74 copy, 50/148 correct, 2/4 not-in-use tagged
   - tag means "not confirmed", not "false": other targets show real config uses tagged (bookstack Laravel config cipher AES-256-CBC + hashing driver bcrypt, OIDC RS256 checks; mastodon JWT_ALGORITHM ES256; sigstore TUF hash list)
+- [x] C rules (2026-12-15): scanner/rules/crypto-asset/c/ (generic, rsa, ecc, dsa, dh, aes, hmac, password-hash). The rules also run on C++ files. Libraries from cipherscope v0.3.0 patterns.toml: OpenSSL (EVP and low level), libsodium, MbedTLS, Libgcrypt, liboqs, mlkem-native, libMD, GLib, libjwt, crypt(3). Our additions (cipherscope has no C patterns for them): wolfSSL hashes and ciphers, Apple CommonCrypto, nettle, Windows CryptoAPI and CNG
+  - fixture target/c-fixture: 60/60. cipherscope openssl_c tests (target/cipherscope-c-fixture): 6/6 lines found; the RSA_KEY_SIZE_CONST line gives RSA without the size 3072 (no constant resolution)
+  - curl (pinned bd5fb7f), real cipherscope v0.3.0 macOS binary (sha256 equal to the release digest): C lines ours 110, cipherscope 15, both 12. cipherscope only: 3 lines, all "#define SHA256_Final SHA256_FINAL" aliases in lib/setup-vms.h
+  - all 17 older targets (output/c-rules-2026-12-15/regress/diff.json): 0 findings lost. Only corpus changed: +14 lines (c/crypto.c 0/9 -> 9/9 with opengrep only; cpp/crypto.cpp 4/9 from the C rules and the literal rule)
+  - opengrep 1.11.5 emits a second copy of a named-capture match with the message "$ALG" not filled; cbom-scan.py now drops a message that still holds a $VAR
+  - fixed: a relative -o made the scanners write into the scanned repo; cbom-scan.py now resolves -o to an absolute path
+  - not assessed (no POLICY row, same as Java and Python): MD2, MD4, DESX, RC5, Camellia, Twofish, Serpent, CAST, Salsa20, RIPEMD160, BLAKE2b, XSalsa20
+- [ ] C++ rules (next): Crypto++, Botan, C++ only patterns; C rules already run on .cpp
 - [ ] Python batch 2: passlib, python-jose, jwcrypto, ecdsa, blake3, asyncssh, pgpy, oscrypto, djangorestframework-simplejwt, Flask session (itsdangerous)
 - [x] Precision measured (2026-12-14): all 397 findings of authentik, outline, dependency-track labeled by hand. output/precision/ (findings.jsonl, labels.jsonl, precision.json, label-and-score.py)
   - false positive 16.4% (65/397): authentik 3.9%, outline 30.1%, dependency-track 50%. Strict precision 65%. Copy noise 18.6% (authentik migrations + generated API client). Duplicates 55 (same line, same family)

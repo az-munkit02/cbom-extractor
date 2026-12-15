@@ -1,0 +1,21 @@
+rules:
+  - id: c-dh-size
+    message: DH-$N
+    severity: INFO
+    languages: [c, cpp]
+    patterns:
+      - pattern: DH_generate_parameters_ex($D, $N, ...)
+      - metavariable-regex:
+          metavariable: $N
+          regex: ^\d+$
+
+  - id: c-dh
+    message: DH
+    severity: INFO
+    languages: [c, cpp]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(?:DH_\w+|mbedtls_dhm_\w+)$
+      - pattern-not: DH_generate_parameters_ex($D, $N, ...)

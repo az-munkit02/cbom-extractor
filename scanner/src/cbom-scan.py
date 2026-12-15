@@ -59,6 +59,9 @@ def opengrep_leg(repo, legs):
     groups, confirmed = {}, set()
     for r in results:
         name = r["extra"]["message"].strip()
+        # opengrep 1.11.5 also emits a copy of a named-capture match with the metavariable left unfilled.
+        if re.search(r"\$[A-Z][A-Z0-9_]*", name):
+            continue
         by = (r["extra"].get("metadata") or {}).get("executed_by")
         occ = (r["path"].removeprefix("./"), r["start"]["line"])
         groups.setdefault((name.lower(), by), (name, set()))[1].add(occ)
@@ -227,14 +230,14 @@ def file_scan_leg(repo):
 # rsa before ecdsa so rsa-oaep-256 is not read as curve p-256, password hashes before HMAC and SHA
 # so pbkdf2-hmac-sha256 is PBKDF2).
 FAMILIES = [
-    ("ML-DSA", r"ml-?dsa"), ("ML-KEM", r"ml-?kem"), ("SLH-DSA", r"slh-?dsa"),
+    ("ML-DSA", r"ml-?dsa|dilithium"), ("ML-KEM", r"ml-?kem|kyber"), ("SLH-DSA", r"slh-?dsa"),
     ("BCRYPT", r"bcrypt|password-hash"), ("ARGON2", r"argon2"), ("SCRYPT", r"scrypt"), ("PBKDF2", r"pbkdf2"),
     ("HMAC", r"hmac|^hs(256|384|512)$"),
     ("RSA", r"rsa|^(rs|ps)(256|384|512)$"),
-    ("ECDH", r"ecdh|x25519|x448"),
+    ("ECDH", r"ecdh|x25519|x448|curve(25519|448)"),
     ("EDDSA", r"ed25519|ed448|eddsa|edwards25519"),
     ("ECDSA", r"ecdsa|^ecc?\b|^ec-?hsm\b|^ecpublickey$|^es(256|384|512|256k)$|sec[pg]|prime256|brainpool|p-?(256|384|521)\b"),
-    ("DSA", r"^dsa\b|withdsa"),
+    ("DSA", r"^dsa\b|withdsa|^dss"),
     ("DH", r"^dh\b|diffie"),
     ("MD5", r"md5"),
     ("SHA224", r"sha-?224|sha512/224|sha3-224"),
@@ -243,7 +246,7 @@ FAMILIES = [
     ("SHA2", r"sha-?(2|256|384|512)"),
     ("3DES", r"3des|des3|tripledes|desede|des-?ede|tdea"),
     ("DES", r"^des\b"),
-    ("AES", r"aes|^a(128|192|256)(gcm|kw|cbc)"), ("RC4", r"rc4|arcfour"), ("RC2", r"rc2"), ("BLOWFISH", r"blowfish"), ("CHACHA20", r"chacha"),
+    ("AES", r"aes|^a(128|192|256)(gcm|kw|cbc)"), ("RC4", r"rc4|arcfour"), ("RC2", r"rc2"), ("BLOWFISH", r"blowfish|^bf\b"), ("CHACHA20", r"chacha"),
 ]
 R2, R3, IR = "NIST SP 800-131A Rev. 2 (2019)", "NIST SP 800-131A Rev. 3 draft (2024)", "NIST IR 8547 (2026-10)"
 QV = "quantum-vulnerable: deprecated after 2030, disallowed after 2035"
@@ -383,7 +386,7 @@ def main():
     ap.add_argument("--repo", default="/src", help="repo folder (default /src)")
     ap.add_argument("-o", "--out", default="/out", help="output folder (default /out)")
     args = ap.parse_args()
-    repo, out = Path(args.repo), Path(args.out)
+    repo, out = Path(args.repo), Path(args.out).resolve()
     legs = out / "legs"
     legs.mkdir(parents=True, exist_ok=True)
 

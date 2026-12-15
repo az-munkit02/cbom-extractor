@@ -1,0 +1,30 @@
+rules:
+  - id: c-mbedtls-gcm
+    message: AES-GCM
+    severity: INFO
+    languages: [c, cpp]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^mbedtls_gcm_\w+$
+
+  - id: c-mbedtls-ccm
+    message: AES-CCM
+    severity: INFO
+    languages: [c, cpp]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^mbedtls_ccm_\w+$
+
+  - id: c-wolfssl-aes
+    message: AES
+    severity: INFO
+    languages: [c, cpp]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^wc_Aes\w*$
