@@ -1,0 +1,89 @@
+rules:
+  # C++ only libraries. C library rules (scanner/rules/crypto-asset/c/) also run on C++ files.
+  # Crypto++, Botan and Tink lists follow cipherscope v0.3.0 patterns.toml (MIT); jwt-cpp, Qt and Boost are our additions.
+  # ponytail: pattern-regex also matches inside comments (cipherscope strips comments); switch to AST patterns if comment hits show up.
+  - id: cpp-cryptopp-algorithm
+    message: $ALG
+    severity: INFO
+    languages: [cpp]
+    pattern-either:
+      - pattern-regex: \bCryptoPP::(?:Weak1?::)?(?P<ALG>AES|Rijndael|DES_EDE[23]|DES_XEX3|DES|Blowfish|Twofish|Serpent|CAST128|CAST256|RC2|RC5|RC6|IDEA|Camellia|SEED|XTEA|TEA|ARIA|SM4|XSalsa20|Salsa20|ChaChaTLS|XChaCha20Poly1305|ChaCha20Poly1305|ChaCha|MARC4|ARC4|SHA1|SHA224|SHA256|SHA384|SHA512|SHA3_(?:224|256|384|512)|SHAKE(?:128|256)|Keccak_\d+|MD2|MD4|MD5|RIPEMD160|Whirlpool|BLAKE2b|BLAKE2s|SM3|RSA|DSA|DH|ECDSA|ECDH|ECIES|ECGDSA|ed25519|x25519|Scrypt)\b
+      # "using namespace CryptoPP" code: nested types and constants of an algorithm class.
+      - pattern-regex: \b(?:Weak1?::)?(?P<ALG>AES|Rijndael|DES_EDE[23]|DES|Blowfish|Twofish|Serpent|CAST128|CAST256|RC2|RC5|RC6|IDEA|Camellia|SEED|XTEA|TEA|ARIA|SM4|Salsa20|XSalsa20|XChaCha20Poly1305|ChaCha20Poly1305|ChaCha|SHA1|SHA224|SHA256|SHA384|SHA512|SHA3_(?:224|256|384|512)|MD5|MD4|RIPEMD160|Whirlpool|BLAKE2b|BLAKE2s)::(?:Encryption|Decryption|DIGESTSIZE|BLOCKSIZE|DEFAULT_KEYLENGTH|MAX_KEYLENGTH|MIN_KEYLENGTH)\b
+
+  # Hash object declared without the namespace ("SHA256 h;"). AST pattern, so comments do not match.
+  - id: cpp-cryptopp-hash-declaration
+    message: $ALG
+    severity: INFO
+    languages: [cpp]
+    patterns:
+      - pattern-either:
+          - pattern: $T $X;
+          - pattern: $T $X(...);
+      - metavariable-regex:
+          metavariable: $T
+          regex: ^(?:CryptoPP::)?(?:Weak1?::)?(?P<ALG>SHA1|SHA224|SHA256|SHA384|SHA512|SHA3_(?:224|256|384|512)|MD5|MD4|RIPEMD160|Whirlpool|BLAKE2b|BLAKE2s)$
+
+  - id: cpp-cryptopp-mode
+    message: $ALG-$MODE
+    severity: INFO
+    languages: [cpp]
+    pattern-either:
+      - pattern-regex: \b(?P<MODE>ECB|CBC_CTS|CBC|CFB|OFB|CTR|XTS)_Mode\s*<\s*(?:CryptoPP::)?(?P<ALG>\w+)\s*>
+      - pattern-regex: \b(?P<MODE>GCM|CCM|EAX)\s*<\s*(?:CryptoPP::)?(?P<ALG>\w+)\s*[,>]
+
+  - id: cpp-botan-key
+    message: $ALG
+    severity: INFO
+    languages: [cpp]
+    pattern-regex: \b(?:Botan::)?(?P<ALG>RSA|ECDSA|ECDH|ECGDSA|ECKCDSA|Ed25519|Ed448|X25519|X448|Curve25519|DSA|DH|ElGamal|SM2|GOST_3410|Dilithium|ML_DSA|Kyber|ML_KEM|SphincsPlus|SLH_DSA|FrodoKEM|Classic_McEliece|XMSS|HSS_LMS)_(?:PrivateKey|PublicKey)\b
+
+  # Botan algorithm spec strings that the common literal rule does not match.
+  - id: cpp-botan-spec-function
+    message: $ALG-$H
+    severity: INFO
+    languages: [cpp]
+    patterns:
+      - pattern: '"$S"'
+      - metavariable-regex:
+          metavariable: $S
+          regex: ^(?P<ALG>HMAC|PBKDF2|HKDF|HKDF-Expand|HKDF-Extract|KDF2|CMAC|GMAC|SipHash|EMSA1|EMSA_Raw|CTR|CTR-BE|CBC|GCM|OFB|CFB|XTS)\((?P<H>[^)]+)\)$
+
+  - id: cpp-botan-spec-sha3
+    message: SHA3-$N
+    severity: INFO
+    languages: [cpp]
+    patterns:
+      - pattern: '"$S"'
+      - metavariable-regex:
+          metavariable: $S
+          regex: ^SHA-3\((?P<N>\d+)\)$
+
+  - id: cpp-tink
+    message: $ALG
+    severity: INFO
+    languages: [cpp]
+    pattern-either:
+      - pattern-regex: \b(?:Aead|DeterministicAead|StreamingAead|Mac|Signature|Hybrid|Prf)KeyTemplates::(?P<ALG>\w+?)(?:Raw)?\s*\(
+      - pattern-regex: \b(?P<ALG>AesGcmSiv|AesGcm|AesEax|AesCtrHmacAead|XChaCha20Poly1305|AesSiv|AesCmacPrf|AesCmac|HmacPrf|Hmac|HkdfPrf|EcdsaSign|EcdsaVerify|Ed25519Sign|Ed25519Verify|RsaSsaPssSign|RsaSsaPssVerify|RsaSsaPkcs1Sign|RsaSsaPkcs1Verify|EciesAeadHkdfPrivate|EciesAeadHkdfPublic|AesCtrHmacStreaming|AesGcmHkdfStreaming)KeyManager\b
+      - pattern-regex: \b(?P<ALG>AesGcmSiv|AesGcm|AesEax|AesCtrHmacAead|XChaCha20Poly1305|ChaCha20Poly1305|XAesGcm|AesSiv|AesCmac|Hmac|Ecdsa|Ed25519|RsaSsaPss|RsaSsaPkcs1|EciesAeadHkdf|Ecies|Hpke|MlDsa|SlhDsa|MlKem)(?:Parameters|Key|PrivateKey|PublicKey)::(?:Create|Builder)\b
+
+  - id: cpp-jwt-cpp
+    message: $ALG
+    severity: INFO
+    languages: [cpp]
+    pattern-regex: \bjwt::algorithm::(?P<ALG>hs256|hs384|hs512|rs256|rs384|rs512|es256k|es256|es384|es512|ps256|ps384|ps512|ed25519|ed448)\b
+
+  - id: cpp-qt-crypto
+    message: $ALG
+    severity: INFO
+    languages: [cpp]
+    pattern-either:
+      - pattern-regex: \bQCryptographicHash::(?P<ALG>Md4|Md5|Sha1|Sha224|Sha256|Sha384|Sha512|RealSha3_\d+|Sha3_\d+|Keccak_\d+|Blake2b_\d+|Blake2s_\d+)\b
+      - pattern-regex: \bQSsl::(?P<ALG>Rsa|Ec|Dsa|Dh)\b
+
+  - id: cpp-boost-uuid-hash
+    message: $ALG
+    severity: INFO
+    languages: [cpp]
+    pattern-regex: \bboost::uuids::detail::(?P<ALG>sha1|md5)\b

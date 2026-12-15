@@ -69,7 +69,16 @@
   - opengrep 1.11.5 emits a second copy of a named-capture match with the message "$ALG" not filled; cbom-scan.py now drops a message that still holds a $VAR
   - fixed: a relative -o made the scanners write into the scanned repo; cbom-scan.py now resolves -o to an absolute path
   - not assessed (no POLICY row, same as Java and Python): MD2, MD4, DESX, RC5, Camellia, Twofish, Serpent, CAST, Salsa20, RIPEMD160, BLAKE2b, XSalsa20
-- [ ] C++ rules (next): Crypto++, Botan, C++ only patterns; C rules already run on .cpp
+- [x] C++ rules (2026-12-15): scanner/rules/crypto-asset/cpp/ (generic, rsa, ecc, hmac, password-hash). C rules also run on C++ files. Libraries from cipherscope v0.3.0: Crypto++, Botan, Google Tink (C++). Our additions: jwt-cpp, Qt QCryptographicHash / QMessageAuthenticationCode / QSsl, boost::uuids::detail sha1/md5
+  - most rules are pattern-regex (templates and "::" names). Regex also matches comments: the loose Crypto++ "SHA1 x(" regex hit a comment in KeePassXC, so that one is now an AST rule ($T $X;). Others keep a ponytail note
+  - fixture target/cpp-fixture: 41/41. cipherscope fixtures/cpp (target/cipherscope-cpp-fixture): 232/233 expected lines; the 1 miss is EVP_PKEY_derive_init, the line after EVP_PKEY_HKDF that we find
+  - C rules fixed from the C++ fixtures: libsodium crypto_onetimeauth (Poly1305), mbedtls md2 and hkdf, EVP_PKEY_CTX_set_dh_paramgen_prime_len (DH size)
+  - KeePassXC (pinned 2bc4c18, real cipherscope): C/C++ lines ours 99, cipherscope 44, both 26. cipherscope only 18: 11 error message strings ("SHA-256 mismatch."), 6 lines with the app's own enum (SymmetricCipher::Twofish_CBC), 1 Go line
+  - families: ECIES, DHKEM, HPKE -> ECDH (before HMAC, so Tink "EciesP256HkdfHmacSha256..." is quantum-vulnerable, not HMAC); SPHINCS+ -> SLH-DSA; Rijndael -> AES. Common literal rule: + Twofish, Serpent, Salsa20, XSalsa20, Camellia
+  - regression (output/cpp-rules-2026-12-15/regress*/diff.json): 19 targets, 0 findings lost. corpus cpp/crypto.cpp 4/9 -> 9/9; curl +3 (CAMELLIA cipher suite names, new literal entries); c-fixture 60/60 unchanged
+- [ ] Go rules (next): cipherscope Go patterns; KeePassXC has 1 Go line (hmac.New(sha1.New)) only cipherscope finds
+- [ ] Benchmark (found 2026-12-15): scanoss/open-crypto-rules, opengrep/Semgrep rules for crypto inventory to feed a CBOM. GPL-3.0, 132 rule files: C (OpenSSL, NSS), Go (crypto, x/crypto), JS (node crypto), Rust (openssl, native-tls). Run it as a benchmark for Go and Rust; do not copy rules into this repo (GPL-3.0). Ideas: taint mode (name string source -> crypto API sink, confidence HIGH) to confirm name-only hits; NSS library rules for C
+  - opengrep has no official CBOM ruleset: opengrep/opengrep-rules is the 2024-12-13 semgrep-rules fork (last commit 2025-01-26), weak-crypto audit rules only, LGPL 2.1 + Commons Clause (no Sell)
 - [ ] Python batch 2: passlib, python-jose, jwcrypto, ecdsa, blake3, asyncssh, pgpy, oscrypto, djangorestframework-simplejwt, Flask session (itsdangerous)
 - [x] Precision measured (2026-12-14): all 397 findings of authentik, outline, dependency-track labeled by hand. output/precision/ (findings.jsonl, labels.jsonl, precision.json, label-and-score.py)
   - false positive 16.4% (65/397): authentik 3.9%, outline 30.1%, dependency-track 50%. Strict precision 65%. Copy noise 18.6% (authentik migrations + generated API client). Duplicates 55 (same line, same family)

@@ -4,7 +4,9 @@ rules:
     severity: INFO
     languages: [c, cpp]
     patterns:
-      - pattern: DH_generate_parameters_ex($D, $N, ...)
+      - pattern-either:
+          - pattern: DH_generate_parameters_ex($D, $N, ...)
+          - pattern: EVP_PKEY_CTX_set_dh_paramgen_prime_len($C, $N)
       - metavariable-regex:
           metavariable: $N
           regex: ^\d+$

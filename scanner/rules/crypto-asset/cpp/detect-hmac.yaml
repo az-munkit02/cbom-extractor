@@ -1,0 +1,12 @@
+rules:
+  - id: cpp-hmac-template
+    message: HMAC-$H
+    severity: INFO
+    languages: [cpp]
+    pattern-regex: \bHMAC\s*<\s*(?:CryptoPP::)?(?:Weak1?::)?(?P<H>\w+)\s*>
+
+  - id: cpp-qt-hmac
+    message: HMAC
+    severity: INFO
+    languages: [cpp]
+    pattern-regex: \bQMessageAuthenticationCode(?:\s+[A-Za-z_]\w*\s*[;({]|::hash\s*\()

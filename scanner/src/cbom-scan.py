@@ -230,8 +230,9 @@ def file_scan_leg(repo):
 # rsa before ecdsa so rsa-oaep-256 is not read as curve p-256, password hashes before HMAC and SHA
 # so pbkdf2-hmac-sha256 is PBKDF2).
 FAMILIES = [
-    ("ML-DSA", r"ml-?dsa|dilithium"), ("ML-KEM", r"ml-?kem|kyber"), ("SLH-DSA", r"slh-?dsa"),
+    ("ML-DSA", r"ml-?dsa|dilithium"), ("ML-KEM", r"ml-?kem|kyber"), ("SLH-DSA", r"slh-?dsa|sphincs"),
     ("BCRYPT", r"bcrypt|password-hash"), ("ARGON2", r"argon2"), ("SCRYPT", r"scrypt"), ("PBKDF2", r"pbkdf2"),
+    ("ECDH", r"ecies|dhkem|hpke"),
     ("HMAC", r"hmac|^hs(256|384|512)$"),
     ("RSA", r"rsa|^(rs|ps)(256|384|512)$"),
     ("ECDH", r"ecdh|x25519|x448|curve(25519|448)"),
@@ -246,7 +247,7 @@ FAMILIES = [
     ("SHA2", r"sha-?(2|256|384|512)"),
     ("3DES", r"3des|des3|tripledes|desede|des-?ede|tdea"),
     ("DES", r"^des\b"),
-    ("AES", r"aes|^a(128|192|256)(gcm|kw|cbc)"), ("RC4", r"rc4|arcfour"), ("RC2", r"rc2"), ("BLOWFISH", r"blowfish|^bf\b"), ("CHACHA20", r"chacha"),
+    ("AES", r"aes|rijndael|^a(128|192|256)(gcm|kw|cbc)"), ("RC4", r"rc4|arcfour"), ("RC2", r"rc2"), ("BLOWFISH", r"blowfish|^bf\b"), ("CHACHA20", r"chacha"),
 ]
 R2, R3, IR = "NIST SP 800-131A Rev. 2 (2019)", "NIST SP 800-131A Rev. 3 draft (2024)", "NIST IR 8547 (2026-10)"
 QV = "quantum-vulnerable: deprecated after 2030, disallowed after 2035"

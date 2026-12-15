@@ -159,7 +159,9 @@
    "^\\s*@import\\s+CommonCrypto\\b",
    "^\\s*@import\\s+Tink\\b",
    "^\\s*#\\s*include\\s*[<\\\"](?:openssl|mbedtls|wolfssl|gnutls|nettle|sodium|botan|cryptopp|oqs|libssh2?|psa)/",
-   "^\\s*#\\s*include\\s*[<\\\"](?:jwt|crypt|sodium|gcrypt|argon2|xcrypt)\\.h[>\\\"]"
+   "^\\s*#\\s*include\\s*[<\\\"](?:jwt|crypt|sodium|gcrypt|argon2|xcrypt)\\.h[>\\\"]",
+   "^\\s*#\\s*include\\s*[<\"](?:cryptopp|botan|tink|jwt-cpp|boost/uuid/detail)/",
+   "^\\s*#\\s*include\\s*[<\"](?:QtCore/|QtNetwork/)?Q(?:CryptographicHash|MessageAuthenticationCode|SslKey|Ssl)[>\"]"
   ]
  },
  "rust": {

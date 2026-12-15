@@ -41,7 +41,7 @@ rules:
       - pattern: $F(...)
       - metavariable-regex:
           metavariable: $F
-          regex: ^mbedtls_(?P<ALG>aes|des3|des|blowfish|camellia|aria|chacha20|chachapoly|md5|md4|sha1|sha256|sha512|sha3|ripemd160)(?:_\w+)?$
+          regex: ^mbedtls_(?P<ALG>aes|des3|des|blowfish|camellia|aria|chacha20|chachapoly|md5|md4|md2|sha1|sha256|sha512|sha3|ripemd160|hkdf|poly1305)(?:_\w+)?$
 
   - id: c-libsodium-algorithm
     message: $ALG
@@ -51,7 +51,7 @@ rules:
       - pattern: $F(...)
       - metavariable-regex:
           metavariable: $F
-          regex: ^crypto_(?:aead|hash|auth)_(?P<ALG>x?chacha20poly1305|aes256gcm|sha256|sha512|hmacsha256|hmacsha512)(?:_\w+)?$
+          regex: ^crypto_(?:aead|hash|auth|onetimeauth)_(?P<ALG>x?chacha20poly1305|aes256gcm|sha256|sha512|hmacsha256|hmacsha512|poly1305)(?:_\w+)?$
 
   # libsodium defaults, read from libsodium master headers 2026-12-15: secretbox and box encrypt with
   # XSalsa20-Poly1305, generichash is BLAKE2b, crypto_auth is HMAC-SHA512-256.
@@ -155,3 +155,14 @@ rules:
     severity: INFO
     languages: [c, cpp]
     pattern-regex: \bkCCHmacAlg(?P<ALG>MD5|SHA1|SHA224|SHA256|SHA384|SHA512)\b
+
+  # libsodium crypto_onetimeauth is Poly1305 (crypto_onetimeauth.h, libsodium master).
+  - id: c-libsodium-poly1305
+    message: Poly1305
+    severity: INFO
+    languages: [c, cpp]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^crypto_onetimeauth(?:_init|_update|_final|_verify|_keygen)?$

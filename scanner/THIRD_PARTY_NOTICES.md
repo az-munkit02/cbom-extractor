@@ -8,7 +8,7 @@ The cbom-extractor image ships these third-party programs unchanged.
 - Binary: release asset cipherscope-v0.3.0-x86_64-unknown-linux-gnu.tar.gz (sha256 pinned in Dockerfile)
 - License: MIT
 - Also: scanner/rules/crypto-imports.json copies the include and apis regexes from patterns.toml (commit 7d1852c), then adds our own entries. Same MIT license below.
-- Also: the library and symbol lists in scanner/rules/crypto-asset/c/ follow patterns.toml (same commit). The rules are our own opengrep rules.
+- Also: the library and symbol lists in scanner/rules/crypto-asset/c/ and cpp/ follow patterns.toml (same commit). The rules are our own opengrep rules.
 
 ```
 Copyright 2025 Isaac Elbaz
