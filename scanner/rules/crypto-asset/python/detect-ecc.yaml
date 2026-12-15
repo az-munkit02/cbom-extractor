@@ -1,0 +1,69 @@
+rules:
+  # Elliptic curves: ECDSA, ECDH, EdDSA, X25519.
+  - id: python-ec-curve
+    message: $C
+    severity: INFO
+    languages: [python]
+    patterns:
+      - pattern: cryptography.hazmat.primitives.asymmetric.ec.$C(...)
+      - metavariable-regex:
+          metavariable: $C
+          regex: ^(SECP\d+[RK]1|SECT\d+[KR]1|BrainpoolP\d+R1)$
+
+  - id: python-ecdh
+    message: ECDH
+    severity: INFO
+    languages: [python]
+    pattern: cryptography.hazmat.primitives.asymmetric.ec.ECDH(...)
+
+  - id: python-ecdsa
+    message: ECDSA
+    severity: INFO
+    languages: [python]
+    pattern-either:
+      - pattern: cryptography.hazmat.primitives.asymmetric.ec.ECDSA(...)
+      - pattern: paramiko.ECDSAKey(...)
+      - pattern: paramiko.ECDSAKey.$M(...)
+
+  - id: python-ecc-curve-name
+    message: ECC-$C
+    severity: INFO
+    languages: [python]
+    pattern-either:
+      - pattern: Crypto.PublicKey.ECC.generate(..., curve="$C", ...)
+      - pattern: Cryptodome.PublicKey.ECC.generate(..., curve="$C", ...)
+
+  - id: python-ed25519
+    message: Ed25519
+    severity: INFO
+    languages: [python]
+    pattern-either:
+      - pattern: cryptography.hazmat.primitives.asymmetric.ed25519.$C.$M(...)
+      - pattern: nacl.signing.SigningKey(...)
+      - pattern: nacl.signing.SigningKey.$M(...)
+      - pattern: nacl.signing.VerifyKey(...)
+      - pattern: paramiko.Ed25519Key(...)
+      - pattern: paramiko.Ed25519Key.$M(...)
+
+  - id: python-ed448
+    message: Ed448
+    severity: INFO
+    languages: [python]
+    pattern: cryptography.hazmat.primitives.asymmetric.ed448.$C.$M(...)
+
+  - id: python-x25519
+    message: X25519
+    severity: INFO
+    languages: [python]
+    pattern-either:
+      - pattern: cryptography.hazmat.primitives.asymmetric.x25519.$C.$M(...)
+      - pattern: nacl.public.PrivateKey(...)
+      - pattern: nacl.public.PrivateKey.$M(...)
+      - pattern: nacl.public.Box(...)
+      - pattern: nacl.public.SealedBox(...)
+
+  - id: python-x448
+    message: X448
+    severity: INFO
+    languages: [python]
+    pattern: cryptography.hazmat.primitives.asymmetric.x448.$C.$M(...)

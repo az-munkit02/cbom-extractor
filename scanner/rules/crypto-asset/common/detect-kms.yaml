@@ -1,0 +1,50 @@
+rules:
+  # Cloud KMS and Vault transit: the key lives in the service and an enum value names the algorithm.
+  # Enum values read 2026-12-11 from: botocore kms/2014-11-01/service-2.json, googleapis
+  # google/cloud/kms/v1/resources.proto, azure-rest-api-specs keyvault/data-plane/Keys/stable/2026-04-01/keys.json,
+  # hashicorp web-unified-docs vault/v2.x api-docs/secret/transit.mdx.
+  # A value counts only next to the SDK parameter or enum name: WebAuthn (COSEAlgorithmIdentifier.ECDSA_SHA_256)
+  # and HuaweiCloud KMS (EncryptionAlgorithmEnum().SYMMETRIC_DEFAULT) reuse the AWS value names.
+  - id: crypto-aws-kms
+    message: $ALG
+    severity: INFO
+    metadata: {executed_by: aws-kms}
+    languages: [java, kotlin, php, javascript, typescript, python, go, csharp, ruby]
+    pattern-either:
+      - pattern-regex: \b(?:(?:DataKey|DataKeyPair|CustomerMaster)?KeySpec|KeyPairSpec|(?:Signing|Encryption|Mac|KeyAgreement)Algorithm(?:Spec)?)["']?\s*[:=.,]\s*["']?(?P<ALG>RSASSA_(?:PSS|PKCS1_V1_5)_SHA_(?:256|384|512)|ECDSA_SHA_(?:256|384|512)|RSAES_OAEP_SHA_(?:1|256)|ECC_NIST_(?:P256|P384|P521|EDWARDS25519)|ECC_SECG_P256K1|ML_DSA_SHAKE_256|ED25519(?:_PH)?_SHA_512|RSA_(?:2048|3072|4096)|HMAC_(?:SHA_)?(?:224|256|384|512)|ML_DSA_(?:44|65|87)|ML_KEM_(?:512|768|1024)|AES_(?:128|256))\b
+      - pattern-regex: \b(?:types|kms)\.(?:KeySpec|DataKeySpec|DataKeyPairSpec|CustomerMasterKeySpec|SigningAlgorithmSpec|EncryptionAlgorithmSpec|MacAlgorithmSpec)(?P<ALG>(?!SymmetricDefault)[A-Z]\w+)
+
+  # botocore KeySpec doc: SYMMETRIC_DEFAULT is a 256-bit AES-GCM key, except in China Regions (128-bit SM4).
+  - id: crypto-aws-kms-symmetric-default
+    message: AES-256-GCM (AWS KMS SYMMETRIC_DEFAULT)
+    severity: INFO
+    metadata: {executed_by: aws-kms}
+    languages: [java, kotlin, php, javascript, typescript, python, go, csharp, ruby]
+    pattern-regex: \b(?:KeySpec|CustomerMasterKeySpec|EncryptionAlgorithm(?:Spec)?)["']?\s*[:=.,]\s*["']?SYMMETRIC_DEFAULT\b|\b(?:types|kms)\.(?:KeySpec|CustomerMasterKeySpec|EncryptionAlgorithmSpec)SymmetricDefault\b
+
+  - id: crypto-gcp-kms
+    message: $ALG
+    severity: INFO
+    metadata: {executed_by: gcp-kms}
+    languages: [java, kotlin, php, javascript, typescript, python, go, csharp, ruby]
+    pattern-either:
+      - pattern-regex: \b(?:CryptoKeyVersion_)?(?P<ALG>(?:GOOGLE|EXTERNAL)_SYMMETRIC_ENCRYPTION|RSA_SIGN_(?:PSS|PKCS1|RAW_PKCS1)_\d{4}(?:_SHA\d{3})?|RSA_DECRYPT_OAEP_\d{4}_SHA\d{1,3}|EC_SIGN_(?:P256_SHA256|P384_SHA384|SECP256K1_SHA256|ED25519)|PQ_SIGN_\w+|KEM_XWING|AES_256_KWP)\b
+      - pattern-regex: \bCryptoKeyVersion(?:Algorithm)?[._](?P<ALG>AES_(?:128|256)_(?:GCM|CBC|CTR)|HMAC_SHA(?:1|224|256|384|512)|ML_KEM_(?:768|1024))\b
+
+  - id: crypto-azure-key-vault
+    message: $ALG
+    severity: INFO
+    metadata: {executed_by: azure-key-vault}
+    languages: [java, kotlin, php, javascript, typescript, python, go, csharp, ruby]
+    pattern-either:
+      - pattern-regex: \bazkeys\.(?:SignatureAlgorithm|EncryptionAlgorithm|KeyWrapAlgorithm|CurveName|KeyType)(?P<ALG>\w+)
+      - pattern-regex: '["''](?P<ALG>RSA-HSM|EC-HSM|oct-HSM|A(?:128|192|256)CBCPAD|CKM_AES_KEY_WRAP(?:_PAD)?|CKM_RSA_AES_KEY_WRAP|RSA_AES_KEY_WRAP_(?:256|384))["'']'
+
+  - id: crypto-vault-transit
+    message: $ALG
+    severity: INFO
+    metadata: {executed_by: vault-transit}
+    languages: [java, kotlin, php, javascript, typescript, python, go, csharp, ruby]
+    pattern-either:
+      - pattern-regex: '["''](?P<ALG>aes(?:128|256)-gcm96)["'']'
+      - pattern-regex: \b(?:key_type|type)["']?\s*[:=,]\s*["'](?P<ALG>chacha20-poly1305|ed25519|ecdsa-p(?:256|384|521)|rsa-(?:2048|3072|4096)|aes(?:128|192|256)-(?:cmac|cbc)|ml-dsa|slh-dsa)["']

@@ -1,12 +1,105 @@
 # TODO: cbom-extractor (Docker image, 3 targets)
 
-- [x] Scaffold: target/, scanner/src/, document/, git + remote (not pushed)
+- [x] Scaffold: target/, scanner/src/, document/, git + remote, pushed 97d8574
 - [x] Pick targets + pin commits: juice-shop (TS), webgoat (Java), dvwa (PHP)
-- [ ] BLOCKED: free disk + start Docker
-- [ ] Fetch targets (`target/fetch-targets.sh`)
-- [ ] Ground truth per target: `target/<name>/ground-truth.json` (file:line of each crypto asset)
-- [ ] scanner/Dockerfile: cdxgen `cbom` binary + trivy + file scan, entry `scanner/src/cbom-scan.py`
-- [ ] Output: `cbom-result.json` + `cbom.cdx.json` per target in output/
-- [ ] Score recall per target vs ground truth; add Opengrep rules only for the gaps
+- [x] Free disk + Docker: host 29 Gi free; Docker VM ~20 of 32 GB after prune
+- [x] Fetch targets (`target/fetch-targets.sh`)
+- [x] Ground truth: juice-shop 7, webgoat 22, dvwa 25 assets, unit = (family, file)
+- [x] Image: opengrep 2.1.0 + openssl, non-root, checksums pinned (cdxgen removed 2026-12-09)
+- [x] cdxgen alone: juice-shop 3, webgoat 1 (Java 0), dvwa 0. `--no-evidence` avoids the atom slice hang
+- [x] Opengrep crypto inventory rules (scanner/rules/crypto-inventory.yaml), 7 generic rules
+- [x] Rules split 2026-12-15 (brainstorm decision): scanner/rules/crypto-asset/<language>/detect-<family>.yaml, cross-algorithm rules in detect-generic.yaml, cross-language rules in common/. java/ also holds kotlin, javascript/ also holds typescript. Rule ids unchanged; opengrep prefixes check_id with the folder path (cbom-scan.py does not read check_id)
+- [x] End-to-end run + score (`scanner/run-targets.sh`): juice-shop 7/7, webgoat 22/22, dvwa 24/25
+- [x] Image leg: trivy on bkimminich/juice-shop:latest, 320 assets, 306 from the OS CA bundle
+- [x] Scope 2026-12-08: input = repo source code only. Trivy leg + `--image` removed (Trivy crypto works on `trivy image` only). Image 773 -> 561 MB, corpus still 48/123. Image layer belongs to the SBOM scanner
+- [x] Corpus moved to target/corpus/src, scorer scanner/src/score-corpus.py; added TS, Rust, C, C++, Shell (opengrep parses all 4 new langs, probe verified)
+- [ ] Coverage baseline 2026-12-08 (output/corpus/score.txt): 48/123 = 39%. 0 for Shell, C++, C, Rust, Go; Python 2/9, C# 1/9; bcrypt missed everywhere; JS/TS ECDSA partial (cdxgen name ecPublicKey)
+  - Language weight: GitHub Innovation Graph languages.csv 2026 Q2 (not SO survey). Share of pushers: JS 19.3, Python 14.3, TS 9.6, Shell 7.8, Java 3.4, C++ 3.0, C 2.9, PHP 1.8, C# 1.8, Kotlin 1.5, Swift 1.2, Ruby 1.2, Go 1.2, Rust 1.1 (%). Weighted coverage now 46%
+  - [ ] A: bcrypt rule (normalization done 2026-12-08)
+  - [ ] B: API-name rules Python, C#, Go
+  - [ ] C: new langs: OpenSSL rules [c, cpp], Rust crates, Shell openssl CLI
+  - [ ] D: capture key size in rules (policy needs RSA-1024 vs 2048). Code-level RSA has size null, so "< 2048 disallowed" cannot fire yet
+- [x] Held-out real repo: authentik e57aa95 (target/authentik, --network none, 195 s). output/authentik/candidate-check.json
+  - cdxgen timeout 180 s, no BOM (atom heap 2.9 GiB warn). opengrep 25 algos, file-scan 33 (27 locations in docs .mdx)
+  - Candidate-line hit: py 31/107, ts 24/38, go 0/35, rs 0/22, sh 0/6. Go hits only in generated client enums
+  - ML-DSA (PQC) used in ~10 files (authentik/lib/jwt_mldsa.py, crypto/builder.py): 0 assets found
+  - [ ] E: noise paths: docs done (code-only). Migrations, generated clients still to tag as declared-option
+  - [x] F: PQC names (ML-DSA, ML-KEM, SLH-DSA) in rules + normalize
+  - [x] G: cdxgen removed 2026-12-09. It added 4 lines only (Node keypair 'ec' x2, WebCrypto 'HMAC', 'RSA-OAEP'); now covered by opengrep rules. Image 561 -> 413 MB, authentik 193 -> 16 s, webgoat 185 -> 8 s. corpus 50 -> 51/123, 3 targets unchanged
+- [x] 2026-12-08 code-only + enrichment (self-check: scanner/src/check-cbom-scan.py)
+  - file-scan reads code files only; parses PEM embedded in code strings (quotes, \n escapes, backticks)
+  - family normalize (FAMILIES in cbom-scan.py) + PQC names in literal rule; scorer uses normalized family
+  - NIST status per asset: status/note/source from SP 800-131A r2, IR 8547 (2026-10), r3 draft (marked draft). PDFs read via pdftotext
+  - authentik: file-scan 33 -> 4 (docs gone, token.rs key now RSA-2048); ML-DSA 0 -> 6 assets; status: quantum-vulnerable 14, pqc 6, acceptable 9, disallowed 1, deprecated 1, not-assessed 4
+  - juice-shop 7/7 -> 4/7: 3 standalone key files (jwt.pub, premium.key, ctf.key) out of scope now. webgoat 22/22, dvwa 24/25, corpus 48 -> 50/123
+- [x] cipherscope v0.3.0 vs opengrep (2026-12-10, output/cipherscope-compare.json): corpus 51 vs 55, union 76/123. authentik candidates 55 vs 23, union 77/208; overlap 1 line. Complementary: ours = algo names in strings, cipherscope = API calls. cipherscope: ML-DSA 0, Kotlin 0, no C#/Ruby/Shell
+- [x] I: cipherscope v0.3.0 added as 2nd detection scanner (2026-12-10). Official linux x86_64 binary, sha256 pinned; image now linux/amd64 (409 MB). scanner/THIRD_PARTY_NOTICES.md (MIT + LGPL)
+  - corpus 51 -> 76/123; weighted by GitHub share 51% -> 69%. Go 0 -> 7, Python 2 -> 7, C++ 0 -> 5, C 0 -> 4, Rust 0 -> 3. 3 targets unchanged
+  - key size now on code calls: authentik RSA-4096 (crypto/builder.py:85), RSA-2048 (internal/crypto/generate.go:18)
+  - time (Mac, amd64 emulated): authentik 16 -> 24 s, webgoat 8 -> 13 s, juice-shop 7 -> 8 s, dvwa 2 -> 3 s
+  - still 0: Shell, rustls, C#/Ruby mostly; ML-DSA only via opengrep string names
+- [x] Security strength from parameters (2026-12-10): fields strength_bits, pq_category, strength_source. Numbers from IR 8547 Tables 3, 5, 6, 8 and SP 800-131A r3 draft Sec. 3 (RSA, ECC = len(n)/2)
+  - authentik 19/40 algorithm assets get a strength; corpus 13/36
+  - no strength yet: RSA/ECDSA without size or curve (e.g. RS256, ES256, bare "RSA"), Ed25519, HMAC (depends on key), MD5 (not in Table 8)
+- [x] Cloud KMS rules (2026-12-11): crypto that a service runs for the app (scope type 2). 5 rules in crypto-inventory.yaml, new field executed_by (aws-kms, gcp-kms, azure-key-vault, vault-transit)
+  - enum values from official API definitions: botocore kms service-2.json, googleapis kms/v1/resources.proto, azure-rest-api-specs Keys 2026-04-01 keys.json, Vault transit.mdx
+  - AWS values count only next to the AWS parameter or enum name: WebAuthn COSEAlgorithmIdentifier.ECDSA_SHA_256 (authentik) and HuaweiCloud KMS SYMMETRIC_DEFAULT (sops hckms) reuse the names
+  - SYMMETRIC_DEFAULT = AES-256-GCM (botocore doc; SM4 in China Regions). GOOGLE_SYMMETRIC_ENCRYPTION: proto does not name the cipher, left not-assessed
+  - test: target/kms-fixture 18/18 (Go + Python, 4 providers); sigstore 42 KMS assets (aws 19, gcp 13, azure 10); sops 1 (Azure RSA-OAEP-256); 0 KMS hits on the other 13 targets
+  - normalizer: "_" read as "-", RSA before EC families (RSA-OAEP-256 was read as curve P-256), EdDSA before ECDSA, JWA A256GCM = AES, RSA size from name (RSA_SIGN_PSS_2048_SHA256)
+  - fixed: ECC strength now SP 800-57 Pt 1 r5 Table 2 levels (P-521 gave 260, now 256; P-192 gives <=80)
+  - gaps: KMS call with no algo in code (sops aws/gcp/vault Encrypt: key config decides) gives no asset; Vault type constants without a "type"/key_type context (sigstore hashivault); Azure non-Go SDKs; HuaweiCloud KMS; no CycloneDX services entry yet
+  - not run in the image yet: Docker Desktop VM disk is read-only (full). Tested with local opengrep 1.11.5 (image has 2.1.0) and a cipherscope stub
+- [x] Python rules (2026-12-15): scanner/rules/crypto-asset/python/ (generic, rsa, ecc, dsa, dh, hmac, aes, password-hash). Library list from PyPI top downloads + "Topic :: Security :: Cryptography" classifier: output/python-crypto-libs-2026-12-15.json. Batch 1 = stdlib hashlib/hmac + cryptography, pycryptodome(x), pyjwt, itsdangerous, rsa, pyopenssl, bcrypt, pynacl, paramiko, argon2-cffi, Django hashers (authlib/joserfc via JOSE names in common literal rule)
+  - defaults read from source 2026-12-15: PyJWT encode() HS256, itsdangerous HMAC-SHA1, argon2-cffi Type.ID, Fernet AES-128-CBC + HMAC-SHA256 (fernet spec), Django PASSWORD_HASHERS first = PBKDF2 SHA-256 (global_settings.py, main 6.2a)
+  - Django: make_password() named after the first PASSWORD_HASHERS entry in a non-test file (cbom-scan.py django_hashers); a list that starts with *global_settings (saleor) keeps the Django default
+  - normalizer: password-hash families before HMAC/SHA (PBKDF2-HMAC-sha256 = PBKDF2), des3 = 3DES, ^dh\b, brainpool + ES256K = ECDSA. Fixture target/python-fixture 43/43
+  - all 17 targets, opengrep only (local run, cipherscope stub): 0 findings removed anywhere, non-Python targets unchanged. Added: authentik +50 (4 in tests.py files), saleor +14, corpus +7. saleor candidates 2/29 -> 16/29 (8 of the 29 are imports or comments)
+  - still missed: load_pem_private_key (key file decides), custom hasher subclass (class X(PBKDF2PasswordHasher)), non-first PASSWORD_HASHERS entries, user.set_password() (skipped: Flask apps define their own set_password), ssl protocol constants (no TLS policy rows yet)
+  - PBKDF2, bcrypt, scrypt, Argon2 still report not-assessed: no POLICY row yet
+- [x] Name-only tag (2026-12-15, user decision: tag, do not drop): a crypto-literal-algorithm hit in a file that imports no known crypto library gets occurrence additionalContext "name only ..." in cbom.cdx.json and unconfirmed_locations in cbom-result.json; summary name_only_assets = assets whose every location is name-only
+  - import list scanner/rules/crypto-imports.json: cipherscope v0.3.0 patterns.toml include/apis regexes (MIT, commit 7d1852c) + our additions (PyJWT, itsdangerous, jsonwebtoken, C#, Ruby, PHP builtins, WebCrypto subtle alias). Languages not listed are not gated
+  - why not drop: simulation on the 397 labeled findings: dropping removes all 28 dependency-track field-name FPs and 65 copies, but also 51 correct findings (authentik SAML and cert-generation choice lists: files list the options, other files run the crypto)
+  - all 17 targets: 0 findings lost. Labeled targets: dependency-track 28/28 not-crypto tagged, 1/17 correct tagged; authentik 65/74 copy, 50/148 correct, 2/4 not-in-use tagged
+  - tag means "not confirmed", not "false": other targets show real config uses tagged (bookstack Laravel config cipher AES-256-CBC + hashing driver bcrypt, OIDC RS256 checks; mastodon JWT_ALGORITHM ES256; sigstore TUF hash list)
+- [ ] Python batch 2: passlib, python-jose, jwcrypto, ecdsa, blake3, asyncssh, pgpy, oscrypto, djangorestframework-simplejwt, Flask session (itsdangerous)
+- [x] Precision measured (2026-12-14): all 397 findings of authentik, outline, dependency-track labeled by hand. output/precision/ (findings.jsonl, labels.jsonl, precision.json, label-and-score.py)
+  - false positive 16.4% (65/397): authentik 3.9%, outline 30.1%, dependency-track 50%. Strict precision 65%. Copy noise 18.6% (authentik migrations + generated API client). Duplicates 55 (same line, same family)
+  - by scanner: PEM scan 11/11 false positive, cipherscope 14.9%, opengrep 13.8% + 23.2% copy
+  - causes: component hash field names "md5"/"sha1" (28, dependency-track), *.test.ts beside source (20), PEM header only placeholders (9), tests.py (4), Rust #[cfg(test)] key, Storybook sample, docs site, Javadoc PEM
+  - labels are one reviewer (Claude), judgment, 3 repos only
+- [ ] Precision fixes (estimate on the same labels, so optimistic: FP 16.4% -> 13.1%, 397 -> 244 findings, 2 unique correct lost):
+  - skip test files by name (*.test.ts, *.spec.js, tests.py, test_*.py, *_test.go, *Test.java): -29 FP
+  - skip */migrations/*: -43 copy, -2 correct (md5/sha256 run inside a data migration)
+  - skip files with a generated header ("Code generated", "auto generated", "DO NOT EDIT"): -31 copy
+  - PEM scan needs a body after the header: -9 FP
+  - dedupe same file:line:family: -55
+  - still open: bare hash names used as data field names (dependency-track 28) need context in crypto-literal-algorithm; Rust #[cfg(test)] modules
+- [ ] Policy as data with dates (2026-12-10 research): move POLICY out of cbom-scan.py into a JSON file (family, status, until date, source, section); status computed against scan date
+  - no third-party machine-readable list gives status + dates per algo. CycloneDX registry = names only; CBOMkit rego = quantum-safe yes/no only; Mozilla JSON + ciphersuite.info = TLS suites only
+  - bodies disagree: ETSI TS 119 312 v2.1.1 (2026-06) Table 6 ends RSA 1900-2999 bits on 2026-12-31 (ECCG ACM v2.0); NIST IR 8547 allows RSA-2048 to 2030
+  - watch sources for new versions (NIST CSRC, ETSI deliver folder, BSI TR-02102, ECCG ACM) and review by hand
+- [ ] Dedupe same algo from 2 scanners or 2 spellings (authentik ML-DSA-44 + mldsa44; corpus SHA-1 twice)
+- [ ] H: usage context: md5(..., usedforsecurity=False) in authentik avatars.py is flagged disallowed; tag non-security use
 - [ ] Report: document/report.md
-- [ ] Ask user before first push (repo is PUBLIC)
+- [ ] Ask user before each push (repo is PUBLIC)
+
+## Tool comparison (done 2026-12-10)
+Results: output/tool-compare.json (scores), output/tool-compare-summary.json (time, size, image + network layers). Scripts: scanner/src/flatten-cbom.py, scanner/src/compare-tools.py
+- [x] code layer: ours 76/123 corpus, 4/7 juice-shop, 20/20 webgoat, 24/25 dvwa, 77/208 authentik candidates. cdxgen, theia, cbom-lens add 0 code lines. cbomkit adds 7 corpus lines (6 C#, 1 pyca EC curve), webgoat 13/20 source-only, 0 on JS/PHP, crashes on authentik
+- [x] key/cert files in repo (outside our code-only scope): authentik enterprise/public.pem + mds/root-r3.crt, juice-shop encryptionkeys/jwt.pub, webgoat goatkeystore.pkcs12 (cbom-lens only). theia + cbom-lens also give 19-20 Gitleaks generic-api-key hits on authentik migrations (noise)
+- [x] image layer (juice-shop image): theia 1033 assets, cbom-lens 362; 86% from OS CA store
+- [x] network layer (local TLS server): cbom-lens ports correct and full; pqcscan only says PQC yes/no
+- [x] gotchas: cdxgen writes .chen/ into the scanned folder (removed); cdxgen webgoat timeout 900 s, authentik 691 s; cbomkit needs 5.8+ GiB on authentik
+- [ ] decide: port cbomkit C# patterns into opengrep rules
+- [ ] decide: scan standalone key/cert files (.pem .crt .key .pub .p12) outside tests (changes the code-only scope)
+- [ ] later: optional image input (theia, filter OS CA store) and endpoint input (cbom-lens ports; check nmap licence)
+
+## Random repo test (started 2026-12-10)
+8 real apps, pinned in target/fetch-targets.sh: outline (TS), saleor (Python), dependency-track (Java), caddy (Go), bookstack (PHP), bitwarden-server (C#), vaultwarden (Rust), mastodon (Ruby). 534 MB shallow.
+- [x] grep-candidates.py: added .java .kt .php .cs .rb patterns (pos + neg checks)
+- [x] compare-tools.py <t1,t2,...> scores candidate targets -> output/tool-compare-random.json
+- [x] ours on all 8 (5-86 s). Candidate hit: outline .ts 32/33, dependency-track .java 16/18, saleor .py 11/29, bookstack .php 7/14, mastodon .rb 12/51, caddy .go 24/110 (misses are x509/tls calls), bitwarden .cs 0/17, vaultwarden + bitwarden .rs 0/23
+- [x] grep-candidates.py skips bare Go "crypto/..." imports (caddy 249 -> 110 lines)
+- [ ] HALTED by user 2026-12-10 (too slow): other tools done only for outline (all 4) and saleor (cbomkit exit 137, cdxgen timeout 600 s). .chen/ removed. Resume without cdxgen: run-tools.py dependency-track,caddy,bookstack,bitwarden-server,vaultwarden,mastodon cbomkit,theia,cbom-lens
+- [ ] gaps seen: C# API calls, Rust ring/rustls, Ruby OpenSSL::PKey / Digest::SHA256, Laravel Hash::make + Django PASSWORD_HASHERS (framework defaults), x509/tls calls (protocol/certificate assets), bitwarden seed file with 100 RSA keys -> group per file

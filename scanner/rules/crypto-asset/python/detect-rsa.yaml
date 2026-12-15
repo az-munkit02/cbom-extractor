@@ -1,0 +1,69 @@
+rules:
+  - id: python-rsa-keygen-size
+    message: RSA-$N
+    severity: INFO
+    languages: [python]
+    patterns:
+      - pattern-either:
+          - pattern: cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key(..., key_size=$N, ...)
+          - pattern: cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key($E, $N, ...)
+          - pattern: Crypto.PublicKey.RSA.generate($N, ...)
+          - pattern: Cryptodome.PublicKey.RSA.generate($N, ...)
+          - pattern: rsa.newkeys($N, ...)
+          - pattern: $K.generate_key(OpenSSL.crypto.TYPE_RSA, $N)
+          - pattern: paramiko.RSAKey.generate($N, ...)
+          - pattern: paramiko.RSAKey.generate(..., bits=$N, ...)
+      - metavariable-regex:
+          metavariable: $N
+          regex: ^\d+$
+
+  - id: python-rsa
+    message: RSA
+    severity: INFO
+    languages: [python]
+    patterns:
+      - pattern-either:
+          - pattern: cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key(...)
+          - pattern: Crypto.PublicKey.RSA.generate(...)
+          - pattern: Cryptodome.PublicKey.RSA.generate(...)
+          - pattern: Crypto.PublicKey.RSA.import_key(...)
+          - pattern: Cryptodome.PublicKey.RSA.import_key(...)
+          - pattern: rsa.newkeys(...)
+          - pattern: paramiko.RSAKey(...)
+          - pattern: paramiko.RSAKey.$M(...)
+      - pattern-not: cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key(..., key_size=$N, ...)
+      - pattern-not: cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key($E, $N, ...)
+      - pattern-not: Crypto.PublicKey.RSA.generate($N, ...)
+      - pattern-not: Cryptodome.PublicKey.RSA.generate($N, ...)
+      - pattern-not: rsa.newkeys($N, ...)
+      - pattern-not: paramiko.RSAKey.generate($N, ...)
+      - pattern-not: paramiko.RSAKey.generate(..., bits=$N, ...)
+
+  - id: python-rsa-oaep
+    message: RSA-OAEP
+    severity: INFO
+    languages: [python]
+    pattern-either:
+      - pattern: cryptography.hazmat.primitives.asymmetric.padding.OAEP(...)
+      - pattern: Crypto.Cipher.PKCS1_OAEP.new(...)
+      - pattern: Cryptodome.Cipher.PKCS1_OAEP.new(...)
+
+  - id: python-rsa-pss
+    message: RSA-PSS
+    severity: INFO
+    languages: [python]
+    pattern-either:
+      - pattern: cryptography.hazmat.primitives.asymmetric.padding.PSS(...)
+      - pattern: Crypto.Signature.pss.new(...)
+      - pattern: Cryptodome.Signature.pss.new(...)
+
+  - id: python-rsa-pkcs1v15
+    message: RSA-PKCS1v15
+    severity: INFO
+    languages: [python]
+    pattern-either:
+      - pattern: cryptography.hazmat.primitives.asymmetric.padding.PKCS1v15(...)
+      - pattern: Crypto.Signature.pkcs1_15.new(...)
+      - pattern: Cryptodome.Signature.pkcs1_15.new(...)
+      - pattern: Crypto.Cipher.PKCS1_v1_5.new(...)
+      - pattern: Cryptodome.Cipher.PKCS1_v1_5.new(...)

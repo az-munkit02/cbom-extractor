@@ -1,0 +1,27 @@
+rules:
+  - id: crypto-java-key-algorithm
+    message: $ALG
+    severity: INFO
+    languages: [java, kotlin]
+    patterns:
+      - pattern-either:
+          - pattern: KeyPairGenerator.getInstance("$ALG", ...)
+          - pattern: KeyFactory.getInstance("$ALG", ...)
+          - pattern: KeyAgreement.getInstance("$ALG", ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: (?i)^(ec|ecdh|dh|dsa|diffiehellman|xdh)$
+
+  - id: crypto-java-jwt-enum
+    message: $A
+    severity: INFO
+    languages: [java, kotlin]
+    patterns:
+      - pattern-either:
+          - pattern: SignatureAlgorithm.$A
+          - pattern: io.jsonwebtoken.SignatureAlgorithm.$A
+          - pattern: Jwts.SIG.$A
+          - pattern: Algorithm.$A(...)
+      - metavariable-regex:
+          metavariable: $A
+          regex: ^((HS|RS|ES|PS)(256|384|512)|(HMAC|RSA|ECDSA)(256|384|512)|EdDSA)$

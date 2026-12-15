@@ -1,0 +1,22 @@
+{
+  "target": "juice-shop",
+  "commit": "3b178fd07b9f754c9d444d818448cfe58168943f",
+  "scope": "App source and repo key files. Excludes test/, node_modules, build scripts. Unit = (family, file).",
+  "assets": [
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "lib/insecurity.ts", "lines": [43]},
+    {"type": "algorithm", "name": "HMAC-SHA256", "family": "HMAC", "file": "lib/insecurity.ts", "lines": [44, 152]},
+    {"type": "algorithm", "name": "RS256", "family": "RSA", "file": "lib/insecurity.ts", "lines": [56]},
+    {"type": "related-crypto-material", "name": "RSA private key (hardcoded PEM)", "family": "KEY", "file": "lib/insecurity.ts", "lines": [23]},
+    {"type": "related-crypto-material", "name": "RSA-1024 public key", "family": "KEY", "file": "encryptionkeys/jwt.pub", "lines": []},
+    {"type": "related-crypto-material", "name": "secret (no standard format)", "family": "KEY", "file": "encryptionkeys/premium.key", "lines": []},
+    {"type": "related-crypto-material", "name": "secret (no standard format)", "family": "KEY", "file": "ctf.key", "lines": []}
+  ],
+  "not_scored": [
+    {"what": "jwt.verify / jws.verify without an algorithm (algorithm comes from the token)", "file": "lib/insecurity.ts", "lines": [57, 191]},
+    {"what": "jwt.verify without an algorithm", "file": "routes/verify.ts", "lines": [117]},
+    {"what": "jwt.verify without an algorithm", "file": "routes/chatbot.ts", "lines": [248]},
+    {"what": "'HS256' string compare in a challenge check, not a crypto operation", "file": "routes/verify.ts", "lines": [86]},
+    {"what": "crypto.randomBytes (RNG)", "file": "lib/utils.ts", "lines": [146]},
+    {"what": "MD5 in a build script", "file": "Gruntfile.js", "lines": [77]}
+  ]
+}

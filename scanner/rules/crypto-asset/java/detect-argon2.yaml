@@ -1,0 +1,10 @@
+rules:
+  - id: crypto-java-argon2
+    message: $A
+    severity: INFO
+    languages: [java, kotlin]
+    patterns:
+      - pattern: Argon2Parameters.$A
+      - metavariable-regex:
+          metavariable: $A
+          regex: ^ARGON2_(id|i|d)$

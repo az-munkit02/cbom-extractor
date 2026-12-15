@@ -1,0 +1,35 @@
+{
+  "target": "webgoat",
+  "commit": "6c00fcab623d2212f28d618b4c9c66edfc6ae83f",
+  "scope": "src/main (Java + lesson JS). Excludes docs (.adoc) and tests. Unit = (family, file).",
+  "assets": [
+    {"type": "algorithm", "name": "HS512", "family": "HMAC", "file": "src/main/java/org/owasp/webgoat/lessons/jwt/JWTRefreshEndpoint.java", "lines": [73]},
+    {"type": "algorithm", "name": "HS512", "family": "HMAC", "file": "src/main/java/org/owasp/webgoat/lessons/jwt/JWTVotesEndpoint.java", "lines": [118]},
+    {"type": "algorithm", "name": "HS256", "family": "HMAC", "file": "src/main/java/org/owasp/webgoat/lessons/jwt/JWTSecretKeyEndpoint.java", "lines": [55]},
+    {"type": "algorithm", "name": "RS256", "family": "RSA", "file": "src/main/java/org/owasp/webgoat/lessons/jwt/claimmisuse/JWTHeaderJKUEndpoint.java", "lines": [59]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "src/main/java/org/owasp/webgoat/lessons/cryptography/HashingAssignment.java", "lines": [39]},
+    {"type": "algorithm", "name": "SHA-256", "family": "SHA2", "file": "src/main/java/org/owasp/webgoat/lessons/cryptography/HashingAssignment.java", "lines": [56]},
+    {"type": "algorithm", "name": "SHA-256", "family": "SHA2", "file": "src/main/java/org/owasp/webgoat/lessons/cryptography/SecureDefaultsAssignment.java", "lines": [34]},
+    {"type": "algorithm", "name": "RSA key pair / key factory", "family": "RSA", "file": "src/main/java/org/owasp/webgoat/lessons/cryptography/CryptoUtil.java", "lines": [39, 144]},
+    {"type": "algorithm", "name": "SHA256withRSA", "family": "RSA", "file": "src/main/java/org/owasp/webgoat/lessons/cryptography/CryptoUtil.java", "lines": [67, 96]},
+    {"type": "algorithm", "name": "HmacSHA256", "family": "HMAC", "file": "src/main/java/org/owasp/webgoat/lessons/cryptography/timing/TimingAttackSessionState.java", "lines": [40]},
+    {"type": "algorithm", "name": "SHA-256", "family": "SHA2", "file": "src/main/java/org/owasp/webgoat/lessons/missingac/DisplayUser.java", "lines": [33]},
+    {"type": "algorithm", "name": "EC key pair", "family": "ECDSA", "file": "src/main/java/org/owasp/webgoat/lessons/webauthn/VirtualAuthenticator.java", "lines": [48]},
+    {"type": "algorithm", "name": "SHA256withECDSA", "family": "ECDSA", "file": "src/main/java/org/owasp/webgoat/lessons/webauthn/VirtualAuthenticator.java", "lines": [165]},
+    {"type": "algorithm", "name": "SHA-256", "family": "SHA2", "file": "src/main/java/org/owasp/webgoat/lessons/webauthn/WebAuthnSupport.java", "lines": [176]},
+    {"type": "algorithm", "name": "EC key factory, SHA256withECDSA", "family": "ECDSA", "file": "src/main/java/org/owasp/webgoat/lessons/webauthn/WebAuthnSupport.java", "lines": [290, 327]},
+    {"type": "algorithm", "name": "Ed25519", "family": "EDDSA", "file": "src/main/java/org/owasp/webgoat/lessons/webauthn/WebAuthnSupport.java", "lines": [298, 330]},
+    {"type": "algorithm", "name": "RSA key factory, SHA256withRSA", "family": "RSA", "file": "src/main/java/org/owasp/webgoat/lessons/webauthn/WebAuthnSupport.java", "lines": [303, 333]},
+    {"type": "algorithm", "name": "SHA-512 (Sha512DigestUtils)", "family": "SHA2", "file": "src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileUploadRetrieval.java", "lines": [84]},
+    {"type": "algorithm", "name": "SHA-256", "family": "SHA2", "file": "src/main/java/org/owasp/webgoat/lessons/passwordstorage/PasswordStorageService.java", "lines": [131, 141]},
+    {"type": "algorithm", "name": "Argon2id", "family": "ARGON2", "file": "src/main/java/org/owasp/webgoat/lessons/passwordstorage/PasswordStorageService.java", "lines": [152]},
+    {"type": "algorithm", "name": "HmacSHA256", "family": "HMAC", "file": "src/main/java/org/owasp/webgoat/lessons/passwordstorage/PasswordStorageService.java", "lines": [169]},
+    {"type": "algorithm", "name": "SHA-256 (WebCrypto)", "family": "SHA2", "file": "src/main/resources/lessons/passwordstorage/js/password-storage.js", "lines": [17]}
+  ],
+  "not_scored": [
+    {"what": "MessageDigest.getInstance(algorithm) with a variable", "file": "src/main/java/org/owasp/webgoat/lessons/cryptography/HashingAssignment.java", "lines": [84]},
+    {"what": "Jwts.parser with a key resolver (algorithm from the token)", "file": "src/main/java/org/owasp/webgoat/lessons/jwt/claimmisuse/JWTHeaderKIDEndpoint.java", "lines": [65]},
+    {"what": "NoOpPasswordEncoder: passwords stored in plain text (absence of crypto)", "file": "src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java", "lines": [115]},
+    {"what": "RSA JWK public keys in a JSON file", "file": "src/main/resources/lessons/jwt/images/jwks.json", "lines": [4]}
+  ]
+}

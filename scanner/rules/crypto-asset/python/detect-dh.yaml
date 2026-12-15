@@ -1,0 +1,12 @@
+rules:
+  - id: python-dh
+    message: DH-$N
+    severity: INFO
+    languages: [python]
+    patterns:
+      - pattern-either:
+          - pattern: cryptography.hazmat.primitives.asymmetric.dh.generate_parameters(..., key_size=$N, ...)
+          - pattern: cryptography.hazmat.primitives.asymmetric.dh.generate_parameters($G, $N, ...)
+      - metavariable-regex:
+          metavariable: $N
+          regex: ^\d+$
