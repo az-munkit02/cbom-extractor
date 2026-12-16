@@ -7,8 +7,7 @@ rules:
       - pattern: $F(...)
       - metavariable-regex:
           metavariable: $F
-          regex: ^(?:EC_KEY_\w+|ECDSA_\w+|mbedtls_ecdsa_\w+|wc_ecc_\w+)$
-      - pattern-not: EC_KEY_new_by_curve_name($C)
+          regex: ^(?:EC_KEY_\w+|ECDSA_\w+|EVP_EC_gen|mbedtls_ecdsa_\w+|wc_ecc_\w+)$
 
   - id: c-ecdh
     message: ECDH
