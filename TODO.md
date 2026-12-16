@@ -88,7 +88,7 @@
   - cipherscope-only Go lines: 265, all in *_test.go (opengrep skips *_test.go by default). scanoss-only lines: taint use sites of one asset (cipher.Encrypt, signer.Sign, pk.Bytes()) and labels we checked as wrong (sigstore w.PublicKey() as ECDH, age bech32.Encode as ML-KEM). No family is missing from ours in non-test code; other differences are names only (SHA-3 vs SHA3, HKDF-sha256 in SHA2)
   - new targets: step-ca (smallstep/certificates ea547ee), age (27282b6)
   - C fix in this change: a keygen call with a non-literal size (EVP_RSA_gen(bits)) was in no rule; added variable-size rules for RSA, DSA, DH (C) and RSA (Go). EC_KEY_new_by_curve_name(var) and EVP_EC_gen(var) now give ECDSA
-  - opengrep 1.11.5: named captures of two different metavariable-regex clauses do not join in one message (each copy has one of them); use one capture per rule. A message metavariable must not be a prefix of another ($M vs $MODE)
+  - opengrep 1.11.5 message gotchas (captures of two regex clauses do not join; $M fills inside $MODE) are now checked by scanner/rules/check-rules.py (run it after each rule change)
   - regression (output/go-rules-2026-12-16/regress and regress-real): 0 findings lost on all 21 targets. c-fixture shows only a line shift (4 new test lines). New findings are in Go code only: authentik +16, caddy +33, sigstore +197, sops +20, corpus go/main.go 0/9 to 9/9, keepassxc +1 (the hmac.New(sha1.New) line only cipherscope found before)
 - [x] Rules moved to their own repo (2026-12-16): github.com/az-munkit02/cbom-rules (public), git submodule at scanner/rules. Clone cbom-extractor with --recurse-submodules
   - history kept with git subtree split (5 commits: Python batch, C, C++, C fix, Go). Rules tree same as before the move (f36f190)
