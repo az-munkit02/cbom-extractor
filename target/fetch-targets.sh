@@ -37,3 +37,7 @@ fetch keepassxc https://github.com/keepassxreboot/keepassxc.git 2bc4c186808a8772
 # Go targets for the cipherscope absorption (2026-12-16).
 fetch step-ca https://github.com/smallstep/certificates.git ea547ee168211a4ec2bd44c647313ba9414c7295
 fetch age https://github.com/FiloSottile/age.git 27282b6f4feedd127d810e21e119d1ca61fcbadb
+# Rust targets for the Rust rules (2026-12-16).
+fetch rage https://github.com/str4d/rage.git 39ca692d9aa5d1b58cde5ac4786115fbf1a884f6
+fetch atuin https://github.com/atuinsh/atuin.git 2175046fa7b4d12e694bd201c10b614f3e2de741
+fetch kanidm https://github.com/kanidm/kanidm.git b189bcf9a40a5a76a338b23b9a9f47ad0b21c809
