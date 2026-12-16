@@ -98,7 +98,9 @@
    "^\\s*import\\s*(?:\\(.*\\)|)\\s*[\\s\\S]*?\"crypto/(?:aes|des|rc4|sha\\d*|md5|rsa|ecdsa|ecdh|ed25519|x509|rand|tls|cipher|hmac|hkdf)\"",
    "^\\s*import\\s*(?:\\(.*\\)|)\\s*[\\s\\S]*?\"github\\.com/cloudflare/circl/(?:kem/kyber|kem/mlkem|sign/dilithium|sign/mldsa|sign/slhdsa)",
    "^\\s*import\\s*(?:\\(.*\\)|)\\s*[\\s\\S]*?\"github\\.com/google/tink/go/",
-   "^\\s*import\\s*(?:\\(.*\\)|)\\s*[\\s\\S]*?\"golang\\.org/x/crypto/"
+   "^\\s*import\\s*(?:\\(.*\\)|)\\s*[\\s\\S]*?\"golang\\.org/x/crypto/",
+   "\"crypto(?:/[a-z0-9]+)?\"",
+   "\"github\\.com/cloudflare/circl/"
   ]
  },
  "php": {

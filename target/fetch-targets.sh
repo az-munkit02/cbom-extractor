@@ -33,3 +33,7 @@ fetch sigstore https://github.com/sigstore/sigstore.git 7ad6530c37d9ee2399342142
 # C and C++ targets for the cipherscope absorption (2026-12-15).
 fetch curl https://github.com/curl/curl.git bd5fb7f1ec1070bccaddfd3bc0c08cbb2ce38d74
 fetch keepassxc https://github.com/keepassxreboot/keepassxc.git 2bc4c186808a877226d3ec5bc1ed247d0dccc70e
+
+# Go targets for the cipherscope absorption (2026-12-16).
+fetch step-ca https://github.com/smallstep/certificates.git ea547ee168211a4ec2bd44c647313ba9414c7295
+fetch age https://github.com/FiloSottile/age.git 27282b6f4feedd127d810e21e119d1ca61fcbadb

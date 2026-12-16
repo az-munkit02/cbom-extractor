@@ -1,0 +1,21 @@
+rules:
+  - id: go-dsa-size
+    message: DSA-$N
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern-either:
+          - pattern: dsa.$X
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^L(?P<N>\d+)N\d+$
+
+  - id: go-dsa
+    message: DSA
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^dsa\.(?:GenerateKey|GenerateParameters|Sign|Verify)$

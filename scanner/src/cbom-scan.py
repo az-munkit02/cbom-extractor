@@ -230,14 +230,14 @@ def file_scan_leg(repo):
 # rsa before ecdsa so rsa-oaep-256 is not read as curve p-256, password hashes before HMAC and SHA
 # so pbkdf2-hmac-sha256 is PBKDF2).
 FAMILIES = [
-    ("ML-DSA", r"ml-?dsa|dilithium"), ("ML-KEM", r"ml-?kem|kyber"), ("SLH-DSA", r"slh-?dsa|sphincs"),
+    ("ML-DSA", r"ml-?dsa|dilithium"), ("ML-KEM", r"ml-?kem|kyber|xwing"), ("SLH-DSA", r"slh-?dsa|sphincs"),
     ("BCRYPT", r"bcrypt|password-hash"), ("ARGON2", r"argon2"), ("SCRYPT", r"scrypt"), ("PBKDF2", r"pbkdf2"),
     ("ECDH", r"ecies|dhkem|hpke"),
     ("HMAC", r"hmac|^hs(256|384|512)$"),
     ("RSA", r"rsa|^(rs|ps)(256|384|512)$"),
     ("ECDH", r"ecdh|x25519|x448|curve(25519|448)"),
     ("EDDSA", r"ed25519|ed448|eddsa|edwards25519"),
-    ("ECDSA", r"ecdsa|^ecc?\b|^ec-?hsm\b|^ecpublickey$|^es(256|384|512|256k)$|sec[pg]|prime256|brainpool|p-?(256|384|521)\b"),
+    ("ECDSA", r"ecdsa|^ecc?\b|^ec-?hsm\b|^ecpublickey$|^es(256|384|512|256k)$|sec[pg]|prime256|brainpool|p-?(224|256|384|521)\b"),
     ("DSA", r"^dsa\b|withdsa|^dss"),
     ("DH", r"^dh\b|diffie"),
     ("MD5", r"md5"),

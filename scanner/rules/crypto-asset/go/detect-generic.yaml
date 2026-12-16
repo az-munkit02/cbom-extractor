@@ -1,0 +1,101 @@
+rules:
+  # Algorithm constants of Go libraries: JWT, JOSE, TLS, x509, SSH, Tink.
+  - id: go-jwt-signing-method
+    message: $ALG
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern-either:
+          - pattern: jwt.$X
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^SigningMethod(?P<ALG>HS256|HS384|HS512|RS256|RS384|RS512|ES256|ES384|ES512|PS256|PS384|PS512|EdDSA|Ed25519|HMAC|RSA|RSAPSS|ECDSA)$
+
+  - id: go-jose-algorithm
+    message: $ALG
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern-either:
+          - pattern: jose.$X
+          - pattern: jose.$X()
+          - pattern: jwa.$X
+          - pattern: jwa.$X()
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?P<ALG>HS256|HS384|HS512|RS256|RS384|RS512|ES256|ES384|ES512|ES256K|PS256|PS384|PS512|EdDSA|Ed25519|RSA1_5|RSA_OAEP|RSA_OAEP_256|RSA_OAEP_384|RSA_OAEP_512|A128KW|A192KW|A256KW|ECDH_ES|ECDH_ES_A128KW|ECDH_ES_A192KW|ECDH_ES_A256KW|A128GCMKW|A192GCMKW|A256GCMKW|PBES2_HS256_A128KW|PBES2_HS384_A192KW|PBES2_HS512_A256KW|A128CBC_HS256|A192CBC_HS384|A256CBC_HS512|A128GCM|A192GCM|A256GCM)$
+
+  - id: go-tls-cipher-suite
+    message: TLS_$ALG
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern-either:
+          - pattern: tls.$X
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^TLS_(?P<ALG>\w+)$
+
+  - id: go-tls-curve
+    message: $ALG
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern-either:
+          - pattern: tls.$X
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?P<ALG>X25519MLKEM768|SecP256r1MLKEM768|SecP384r1MLKEM1024|X25519)$
+
+  - id: go-tls-curve-nist
+    message: ECDH-P$N
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern-either:
+          - pattern: tls.$X
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^CurveP(?P<N>256|384|521)$
+
+  - id: go-x509-algorithm
+    message: $ALG
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern-either:
+          - pattern: x509.$X
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?P<ALG>(?:MD2|MD5|SHA1|SHA256|SHA384|SHA512)WithRSA(?:PSS)?|(?:DSA|ECDSA)WithSHA(?:1|256|384|512)|PureEd25519|RSA|DSA|ECDSA|Ed25519)$
+
+  - id: go-ssh-algorithm
+    message: $ALG
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern-either:
+          - pattern: ssh.$X
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?:KeyAlgo|SigAlgo|CertAlgo|CertSigAlgo|InsecureCertAlgo)(?P<ALG>[A-Z0-9]+)(?:v01)?$
+
+  - id: go-tink-template
+    message: $ALG
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(?:aead|mac|signature|daead|streamingaead|hybrid|prf|jwt|keyderivation)\.(?P<ALG>\w+?)(?:KeyTemplate|KeyWithoutPrefixTemplate|RawKeyTemplate|Template)$
+
+  - id: go-tink-subtle
+    message: $ALG
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^subtle\.New(?P<ALG>AESGCMSIV|AESGCM|ChaCha20Poly1305|XChaCha20Poly1305|AESSIV|AESCTR|EncryptThenAuthenticate)$

@@ -1,0 +1,234 @@
+rules:
+  # Package and function lists follow cipherscope v0.3.0 patterns.toml (MIT) for Go std crypto and x/crypto; the rest are our additions.
+  # Selector pattern ($P.$X), not a call: it also matches a hash passed as a value, as in hmac.New(md5.New, key).
+  - id: go-sha256
+    message: SHA-256
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:sha256)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?:Sum256|New)$
+
+  - id: go-sha224
+    message: SHA-224
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:sha256)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?:Sum224|New224)$
+
+  - id: go-sha512
+    message: SHA-512
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:sha512)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?:Sum512|New)$
+
+  - id: go-sha384
+    message: SHA-384
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:sha512)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?:Sum384|New384)$
+
+  - id: go-sha512-truncated
+    message: SHA-512/$N
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:sha512)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?:Sum|New)512_(?P<N>224|256)$
+
+  - id: go-sha1
+    message: SHA-1
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:sha1)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?:Sum|New)$
+
+  - id: go-md5
+    message: MD5
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:md5)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?:Sum|New)$
+
+  - id: go-md4
+    message: MD4
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:md4)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^New$
+
+  - id: go-ripemd160
+    message: RIPEMD160
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:ripemd160)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^New$
+
+  - id: go-sha3
+    message: SHA3-$N
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:sha3)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?:Sum|New)(?P<N>224|256|384|512)$
+
+  - id: go-shake
+    message: SHAKE$N
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:sha3)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?:NewShake|NewSHAKE|ShakeSum|SumSHAKE|NewCShake|NewCSHAKE)(?P<N>128|256)$
+
+  - id: go-keccak
+    message: Keccak-$N
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:sha3)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^NewLegacyKeccak(?P<N>256|512)$
+
+  - id: go-blake2b-size
+    message: BLAKE2b-$N
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:blake2b)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?:Sum|New)(?P<N>\d+)$
+
+  - id: go-blake2s-size
+    message: BLAKE2s-$N
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:blake2s)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?:Sum|New)(?P<N>\d+)$
+
+  - id: go-blake2b
+    message: BLAKE2b
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:blake2b)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?:New|NewXOF)$
+
+  - id: go-blake2s
+    message: BLAKE2s
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:blake2s)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?:New|NewXOF)$
+
+  - id: go-blake3
+    message: BLAKE3
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $P.$X
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:blake3)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?:New|Sum256|Sum512|NewDeriveKey)$
+
+  - id: go-crypto-hash-constant
+    message: $ALG
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern-either:
+          - pattern: crypto.$X
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?P<ALG>MD4|MD5|SHA1|SHA224|SHA256|SHA384|SHA512|MD5SHA1|RIPEMD160|SHA3_224|SHA3_256|SHA3_384|SHA3_512|SHA512_224|SHA512_256|BLAKE2s_256|BLAKE2b_256|BLAKE2b_384|BLAKE2b_512)$

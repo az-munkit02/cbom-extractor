@@ -1,0 +1,111 @@
+rules:
+  - id: go-ecdsa
+    message: ECDSA
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^ecdsa\.(?:GenerateKey|Sign|SignASN1|Verify|VerifyASN1|ParseRawPrivateKey|ParseUncompressedPublicKey)$|^x509\.(?:Parse|Marshal)ECPrivateKey$
+
+  - id: go-elliptic-curve
+    message: P-$N
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern-either:
+          - pattern: elliptic.$X
+          - pattern: elliptic.$X()
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^P(?P<N>224|256|384|521)$
+
+  - id: go-ecdh-curve
+    message: ECDH-P$N
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern-either:
+          - pattern: ecdh.$X
+          - pattern: ecdh.$X()
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^P(?P<N>256|384|521)$
+
+  - id: go-x25519
+    message: X25519
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^ecdh\.X25519$|^curve25519\.(?:X25519|ScalarMult|ScalarBaseMult)$|^x25519\.\w+$
+
+  - id: go-ed25519
+    message: Ed25519
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^ed25519\.(?:GenerateKey|Sign|Verify|VerifyWithOptions|NewKeyFromSeed|PublicKey|PrivateKey)$
+
+  - id: go-curve448
+    message: $ALG
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(?P<ALG>x448|ed448)\.\w+$
+
+  # filippo.io/nistec (used by Go std crypto and age): P-curve point arithmetic.
+  - id: go-nistec
+    message: P-$N
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^nistec\.NewP(?P<N>224|256|384|521)Point$
+
+  - id: go-bn256
+    message: BN256
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^bn256\.\w+$
+
+  # Key type assertion: pk.(ed25519.PublicKey), pk.(*rsa.PrivateKey). The package name is the algorithm.
+  - id: go-key-type-assertion
+    message: $P
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern-either:
+          - pattern: $V.($P.$T)
+          - pattern: $V.(*$P.$T)
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(?:rsa|ecdsa|ed25519|ecdh|dsa|mlkem|mldsa)$
+      - metavariable-regex:
+          metavariable: $T
+          regex: ^(?:PublicKey|PrivateKey|DecapsulationKey768|DecapsulationKey1024|EncapsulationKey768|EncapsulationKey1024)$
+
+  - id: go-edwards25519
+    message: edwards25519
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^edwards25519\.\w+$

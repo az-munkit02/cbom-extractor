@@ -26,7 +26,10 @@ cases |= {"PBKDF2-HMAC-sha256": "PBKDF2", "PBKDF2WithHmacSHA256": "PBKDF2", "bcr
 cases |= {"aes_256_gcm": "AES", "des_ede3_cbc": "3DES", "des_cbc": "DES", "bf_cbc": "BLOWFISH", "BF": "BLOWFISH",
           "X9_62_prime256v1": "ECDSA", "EC": "ECDSA", "EC-P-521": "ECDSA", "ml_kem_768": "ML-KEM", "SHA256-crypt": "SHA2",
           "ARCFOUR": "RC4", "DES_ede3": "3DES", "chachapoly": "CHACHA20", "AES256": "AES", "RSA_PSS": "RSA",
-          "curve448": "ECDH", "DSS_SIGN": "DSA", "dilithium": "ML-DSA", "Kyber": "ML-KEM", "DH_EPHEM": "DH", "SHA_256": "SHA2", "Md5": "MD5"}
+          "curve448": "ECDH", "DSS_SIGN": "DSA", "dilithium": "ML-DSA", "Kyber": "ML-KEM", "DH_EPHEM": "DH", "SHA_256": "SHA2", "Md5": "MD5",
+          "P-224": "ECDSA", "ECDH-P256": "ECDH", "kyber-768": "ML-KEM", "mldsa-65": "ML-DSA", "Dilithium3": "ML-DSA",
+          "SLH-DSA-SHA2-128s": "SLH-DSA", "X25519MLKEM768": "ML-KEM", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256": "RSA", "ECDSAWithSHA384": "ECDSA",
+          "RSASHA2256": "RSA", "ED25519": "EDDSA", "ECDH_ES_A256KW": "ECDH", "A256CBC_HS512": "AES", "Keccak-256": "SHA3", "SHA-512/256": "SHA2"}
 bad = {k: (cs.family_of(k), v) for k, v in cases.items() if cs.family_of(k) != v}
 assert not bad, bad
 assert cs.assess("RSA", "RSA-1024 private-key", 1024)[0] == "disallowed"

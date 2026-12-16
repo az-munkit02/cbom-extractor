@@ -1,0 +1,63 @@
+rules:
+  - id: go-mlkem-std
+    message: ML-KEM-$N
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^mlkem\.(?:GenerateKey|NewDecapsulationKey|NewEncapsulationKey)(?P<N>768|1024)$
+
+  - id: go-circl-kem-sign
+    message: $P-$N
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(?P<P>kyber|mlkem|mldsa)(?P<N>\d+)\.\w+$
+
+  - id: go-circl-dilithium
+    message: Dilithium$N
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^mode(?P<N>[235])\.(?:GenerateKey|NewKeyFromSeed|Scheme)$
+
+  - id: go-circl-slhdsa
+    message: SLH-DSA-$P-$N
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern-either:
+          - pattern: slhdsa.$X
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?P<P>SHA2|SHAKE)_(?P<N>\d+[sf])$
+
+  # Package-level ML-KEM / ML-DSA calls without a parameter set in the name (filippo.io/mlkem768, crypto/mlkem helpers, mldsa packages).
+  - id: go-mlkem-mldsa-generic
+    message: $ALG
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(?P<ALG>mlkem|mldsa|mlkem768|xwing)\.\w+$
+
+  # HPKE suites: filippo.io/hpke and Go 1.26 crypto/hpke (hpke.MLKEM768X25519(), hpke.DHKEM(...), hpke.HKDFSHA256(), hpke.AES256GCM()).
+  - id: go-hpke
+    message: $ALG
+    severity: INFO
+    languages: [go]
+    patterns:
+      - pattern: $F(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^hpke\.(?P<ALG>MLKEM768X25519|MLKEM768P256|MLKEM1024P384|MLKEM768|MLKEM1024|DHKEM|HKDFSHA256|HKDFSHA384|HKDFSHA512|AES128GCM|AES256GCM|ChaCha20Poly1305|SHAKE128|SHAKE256)$
