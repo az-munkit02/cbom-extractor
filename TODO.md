@@ -131,7 +131,12 @@
   - PEM scan needs a body after the header: -9 FP
   - dedupe same file:line:family: -55
   - still open: bare hash names used as data field names (dependency-track 28) need context in crypto-literal-algorithm; Rust #[cfg(test)] modules
-- [ ] Policy as data with dates (2026-12-10 research): move POLICY out of cbom-scan.py into a JSON file (family, status, until date, source, section); status computed against scan date
+- [x] Policy in its own file (2026-12-16): scanner/rules/policy.json (cbom-rules). Sources with URL, sha256, stage and read date; status rows, override rules, strength tables. cbom-scan.py holds no policy text (check-cbom-scan.py fails if it does); check-rules.py validates policy.json in cbom-rules CI
+  - same output: old vs new enricher on 6714 real components (193 cbom.cdx.json in output/) and 16211 family x name x size cases, 0 different
+  - NIST IR 8547 final (2026-10) Table 2 checked: ECDSA >= 112 bits deprecated after 2030, disallowed after 2035 (the withdrawn 2024 draft gave >= 128 bits only "disallowed after 2035")
+- [ ] Policy dates: status computed against the scan date (quantum-vulnerable becomes deprecated after 2030), so time alone changes status without a new NIST document
+- [ ] Monthly policy job (GitHub Actions cron in cbom-rules): fetch each source URL, compare sha256 and CSRC stage (draft, final, withdrawn); on change open an issue, never edit policy.json. Treat an unreachable site (CSRC gave 503 on 2026-12-16) as a warning, not a change
+- [ ] ES256/ES384/ES512 give no strength (ECDSA P-256/384/521)
   - no third-party machine-readable list gives status + dates per algo. CycloneDX registry = names only; CBOMkit rego = quantum-safe yes/no only; Mozilla JSON + ciphersuite.info = TLS suites only
   - bodies disagree: ETSI TS 119 312 v2.1.1 (2026-06) Table 6 ends RSA 1900-2999 bits on 2026-12-31 (ECCG ACM v2.0); NIST IR 8547 allows RSA-2048 to 2030
   - watch sources for new versions (NIST CSRC, ETSI deliver folder, BSI TR-02102, ECCG ACM) and review by hand

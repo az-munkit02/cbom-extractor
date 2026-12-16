@@ -249,72 +249,41 @@ FAMILIES = [
     ("DES", r"^des\b"),
     ("AES", r"aes|rijndael|^a(128|192|256)(gcm|kw|cbc)"), ("RC4", r"rc4|arcfour"), ("RC2", r"rc2"), ("BLOWFISH", r"blowfish|^bf\b"), ("CHACHA20", r"chacha"),
 ]
-R2, R3, IR = "NIST SP 800-131A Rev. 2 (2019)", "NIST SP 800-131A Rev. 3 draft (2024)", "NIST IR 8547 (2026-10)"
-QV = "quantum-vulnerable: deprecated after 2030, disallowed after 2035"
-# Source text checked in the PDFs on 2026-12-08. Families with no row here report "not-assessed".
-POLICY = {
-    "MD5": ("disallowed", "not an approved hash function", f"{R2} Table 8 (not listed)"),
-    "SHA1": ("deprecated", "disallowed for signature generation; disallowed in FIPS modules after 2030",
-             f"{R2} Table 8; {IR} Table 8 note 4"),
-    "SHA224": ("deprecated", "draft: disallowed after 2030", f"{R3} Sec. 10"),
-    "SHA2": ("acceptable", "", f"{R2} Table 8"),
-    "SHA3": ("acceptable", "", f"{R2} Table 8"),
-    "AES": ("acceptable", "", f"{IR} Table 6"),
-    "3DES": ("disallowed", "TDEA encryption disallowed after 2023", f"{R2} Table 1"),
-    "DES": ("disallowed", "not an approved cipher", f"{R2} Table 1 (not listed)"),
-    "RC4": ("disallowed", "not an approved cipher", f"{R2} Table 1 (not listed)"),
-    "RC2": ("disallowed", "not an approved cipher", f"{R2} Table 1 (not listed)"),
-    "BLOWFISH": ("disallowed", "not an approved cipher", f"{R2} Table 1 (not listed)"),
-    "HMAC": ("acceptable", "key must be at least 112 bits", f"{R2} Table 9"),
-    "RSA": ("quantum-vulnerable", f"{QV}; key < 2048 bits disallowed now", f"{IR} Tables 2, 4; {R2} Tables 2, 5"),
-    "ECDSA": ("quantum-vulnerable", f"{QV}; curve < 224 bits disallowed now", f"{IR} Table 2; {R2} Table 2"),
-    "EDDSA": ("quantum-vulnerable", QV, f"{IR} Table 2"),
-    "ECDH": ("quantum-vulnerable", QV, f"{IR} Table 4"),
-    "DH": ("quantum-vulnerable", QV, f"{IR} Table 4"),
-    "DSA": ("quantum-vulnerable", "draft retires DSA signature generation", f"OMB M-26-15 App. A; {R3} Sec. 3"),
-    "ML-DSA": ("pqc", "post-quantum signature (FIPS 204)", f"{IR} Table 3"),
-    "SLH-DSA": ("pqc", "post-quantum signature (FIPS 205)", f"{IR} Table 3"),
-    "ML-KEM": ("pqc", "post-quantum key establishment (FIPS 203)", f"{IR} Table 5"),
-}
+POLICY = json.loads((Path(RULES).parent / "policy.json").read_text())
+REFS = {k: v["title"] for k, v in POLICY["sources"].items()} | POLICY["text"]
 
-# Classical security strength (bits) and PQ security category, from parameters in the asset name or size.
-# Sources read 2026-12-10: IR 8547 Tables 3, 5, 6, 8; SP 800-131A r3 draft Sec. 3 (RSA thresholds); ECC below.
-HASH_STRENGTH = {"SHA1": ("<80", None), "SHA224": ("112", None), "256": ("128", 2), "384": ("192", 4), "512": ("256", 5)}
-# SP 800-57 Part 1 Rev. 5 Table 2, ECC column (f = len(n)), read 2026-12-11.
-ECC_STRENGTH = [(512, "256"), (384, "192"), (256, "128"), (224, "112")]
-SP57 = "NIST SP 800-57 Part 1 Rev. 5 Table 2"
-PQC_STRENGTH = {"44": ("128", 2), "65": ("192", 3), "87": ("256", 5), "512": ("128", 1), "768": ("192", 3), "1024": ("256", 5)}
+def cite(template):
+    return template.format(**REFS)
 
 def strength_of(family, name, size):
     low = (name or "").lower().replace("_", "-")
+    st = POLICY["strength"]
     if family == "RSA" and size:
-        if size < 2048:
-            return "<112", None, f"{R3} Sec. 3"
-        return ("112", None, f"{R3} Sec. 3") if size < 3072 else (">=128", None, f"{R3} Sec. 3")
+        return next(b for below, b in st["rsa"]["levels"] if below is None or size < below), None, cite(st["rsa"]["source"])
     if family in ("ECDSA", "ECDH"):
         m = re.search(r"(?:p-?|secp|prime|brainpoolp)(\d{3})", low)
         if m:
             f = int(m.group(1))
-            return next((b for lim, b in ECC_STRENGTH if f >= lim), "<=80"), None, SP57
+            return next((b for lim, b in st["ecc"]["levels"] if f >= lim), st["ecc"]["below"]), None, cite(st["ecc"]["source"])
     if family == "AES":
         m = re.search(r"aes-?(?:[a-z]+-)?(128|192|256)\b|^a(128|192|256)(?:gcm|kw|cbc)", low) \
             or re.match(r"(128|192|256)$", str(size or ""))
         if m:
             bits = next(g for g in m.groups() if g)
-            return bits, {"128": 1, "192": 3, "256": 5}[bits], f"{IR} Table 6"
+            return bits, st["aes"]["pq_category"][bits], cite(st["aes"]["source"])
     if family in ("SHA1", "SHA224"):
-        bits, cat = HASH_STRENGTH[family]
-        return bits, cat, f"{IR} Table 8 (collision)"
+        bits, cat = st["hash"]["levels"][family]
+        return bits, cat, cite(st["hash"]["source"])
     if family in ("SHA2", "SHA3"):
         m = re.search(r"(256|384|512)", low)
         if m:
-            bits, cat = HASH_STRENGTH[m.group(1)]
-            return bits, cat, f"{IR} Table 8 (collision)"
+            bits, cat = st["hash"]["levels"][m.group(1)]
+            return bits, cat, cite(st["hash"]["source"])
     if family in ("ML-DSA", "ML-KEM"):
         m = re.search(r"(44|65|87|512|768|1024)\b", low)
         if m:
-            bits, cat = PQC_STRENGTH[m.group(1)]
-            return bits, cat, f"{IR} Table {3 if family == 'ML-DSA' else 5}"
+            bits, cat = st["pqc"]["levels"][m.group(1)]
+            return bits, cat, cite(st["pqc"]["source"][family])
     return None, None, None
 
 def family_of(name):
@@ -322,17 +291,18 @@ def family_of(name):
     return next((fam for fam, rx in FAMILIES if re.search(rx, low)), None)
 
 def assess(family, name, size):
-    status, note, source = POLICY.get(family, ("not-assessed", "", ""))
+    verdict = lambda row: (row["status"], cite(row["note"]), cite(row["source"]))
+    row, weak = POLICY["families"].get(family), POLICY["overrides"]["weak_key"]
     low = (name or "").lower()
     bits = strength_of(family, name, size)[0]
-    if family == "RSA" and size and size < 2048 or family == "ECDSA" and size and size < 224 or bits == "<112" \
-            or family in ("ECDSA", "ECDH") and bits == "<=80":
-        return "disallowed", "key or curve gives less than 112-bit security", f"{R2} Table 2; {R3} Sec. 3"
+    if family == "RSA" and size and size < weak["rsa_min_size"] or family == "ECDSA" and size and size < weak["ecdsa_min_size"] \
+            or bits in weak["weak_strength"]:
+        return verdict(weak)
     if re.search(r"(sha-?1|md5)-?with", low):
-        return "disallowed", "signature uses SHA-1 or MD5", f"{R2} Table 8"
+        return verdict(POLICY["overrides"]["weak_signature_hash"])
     if family == "AES" and "ecb" in low:
-        return "deprecated", "ECB mode: draft disallows it for secret data", f"{R3} Sec. 2.2"
-    return status, note, source
+        return verdict(POLICY["overrides"]["aes_ecb"])
+    return verdict(row) if row else ("not-assessed", "", "")
 
 def flat_asset(c):
     cp = c.get("cryptoProperties", {})
