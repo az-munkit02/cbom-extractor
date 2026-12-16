@@ -1,0 +1,6 @@
+rules/fixtures
+rules/.git
+rules/.github
+rules/check-rules.py
+rules/crypto-asset/*/detect-*.*
+!rules/crypto-asset/*/detect-*.yaml

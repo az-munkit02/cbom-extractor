@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Self-check for cbom-scan.py: family mapping, NIST status, embedded PEM parse. Run: python3 scanner/src/check-cbom-scan.py"""
+import importlib.util
+import re
+import subprocess
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location("cs", Path(__file__).with_name("cbom-scan.py"))
+cs = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cs)
+cases = {"sha256": "SHA2", "SHA-1": "SHA1", "sha1WithRSAEncryption": "RSA", "ecPublicKey": "ECDSA", "ES256": "ECDSA",
+         "RS256": "RSA", "PS512": "RSA", "HS256": "HMAC", "ecdsa-with-SHA384": "ECDSA", "ed25519": "EDDSA", "x25519": "ECDH",
+         "dsa": "DSA", "mldsa44": "ML-DSA", "ML-KEM-768": "ML-KEM", "SLH-DSA-SHA2-128s": "SLH-DSA", "password_hash": "BCRYPT",
+         "AES128-GCM": "AES", "aes/ecb/pkcs5padding": "AES", "DESede": "3DES", "des": "DES", "md5": "MD5", "sha3-256": "SHA3", "SHA384": "SHA2", "sha3_512": "SHA3",
+         "SHA-224": "SHA224", "hmacsha1": "HMAC", "EC-256 private-key": "ECDSA", "argon2id": "ARGON2"}
+# Cloud KMS enum spellings (AWS, GCP, Azure Go SDK, Vault transit).
+cases |= {"EccNistP256": "ECDSA", "ECC_SECG_P256K1": "ECDSA", "ECC_NIST_EDWARDS25519": "EDDSA", "RsassaPssSha256": "RSA",
+          "ECDSA_SHA_384": "ECDSA", "ML_KEM_768": "ML-KEM", "MlDsa65": "ML-DSA", "EC_SIGN_P384_SHA384": "ECDSA",
+          "EC_SIGN_ED25519": "EDDSA", "PQ_SIGN_ML_DSA_65": "ML-DSA", "A256GCM": "AES", "RSAOAEP256": "RSA",
+          "HMAC_SHA_256": "HMAC", "aes256-gcm96": "AES", "ECHSM": "ECDSA", "des_cbc": "DES"}
+# Python rule names (2026-12-15): password hashes win over HMAC and SHA inside the name.
+cases |= {"PBKDF2-HMAC-sha256": "PBKDF2", "PBKDF2WithHmacSHA256": "PBKDF2", "bcrypt-SHA256": "BCRYPT", "DH-2048": "DH",
+          "DES3-MODE_CBC": "3DES", "BrainpoolP256R1": "ECDSA", "AES-128-CBC (Fernet)": "AES", "ECC-P-256": "ECDSA",
+          "HMAC-SHA1 (itsdangerous default)": "HMAC", "TripleDES-CBC": "3DES", "ES256K": "ECDSA", "ECDH-ES": "ECDH",
+          "RSA-OAEP-256": "RSA", "RSA1_5": "RSA", "A128CBC-HS256": "AES", "EdDSA": "EDDSA"}
+# C rule names (2026-12-15).
+cases |= {"aes_256_gcm": "AES", "des_ede3_cbc": "3DES", "des_cbc": "DES", "bf_cbc": "BLOWFISH", "BF": "BLOWFISH",
+          "X9_62_prime256v1": "ECDSA", "EC": "ECDSA", "EC-P-521": "ECDSA", "ml_kem_768": "ML-KEM", "SHA256-crypt": "SHA2",
+          "ARCFOUR": "RC4", "DES_ede3": "3DES", "chachapoly": "CHACHA20", "AES256": "AES", "RSA_PSS": "RSA",
+          "curve448": "ECDH", "DSS_SIGN": "DSA", "dilithium": "ML-DSA", "Kyber": "ML-KEM", "DH_EPHEM": "DH", "SHA_256": "SHA2", "Md5": "MD5",
+          "P-224": "ECDSA", "ECDH-P256": "ECDH", "kyber-768": "ML-KEM", "mldsa-65": "ML-DSA", "Dilithium3": "ML-DSA",
+          "SLH-DSA-SHA2-128s": "SLH-DSA", "X25519MLKEM768": "ML-KEM", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256": "RSA", "ECDSAWithSHA384": "ECDSA",
+          "RSASHA2256": "RSA", "ED25519": "EDDSA", "ECDH_ES_A256KW": "ECDH", "A256CBC_HS512": "AES", "Keccak-256": "SHA3", "SHA-512/256": "SHA2"}
+bad = {k: (cs.family_of(k), v) for k, v in cases.items() if cs.family_of(k) != v}
+assert not bad, bad
+UNCLASSIFIED = {"XSalsa20-Poly1305", "Salsa20", "Poly1305", "tea", "OFB", "BN256", "MD4", "RIPEMD160", "SHAKE256",
+                "BLAKE2b", "BLAKE2b-256", "BLAKE2s", "BLAKE2s-256", "BLAKE3", "HKDF",
+                "Blake2b512", "falcon512"}
+rule_tests = [t for t in (Path(__file__).parents[1] / "rules/crypto-asset").rglob("detect-*.*") if t.suffix != ".yaml"]
+messages = {m.strip() for t in rule_tests for line in t.read_text().splitlines()
+            if (x := re.search(r"\bmessage:\s*(.+?)\s*$", line)) for m in x.group(1).split(",")}
+unmapped = {m for m in messages if cs.family_of(m) is None}
+assert unmapped <= UNCLASSIFIED, (f"rule test messages with no family: {sorted(unmapped - UNCLASSIFIED)}. "
+                                  "Fix: add a FAMILIES entry in cbom-scan.py, or add the name to UNCLASSIFIED if it has no family yet")
+assert UNCLASSIFIED <= unmapped, f"{sorted(UNCLASSIFIED - unmapped)} now have a family or no rule test. Fix: remove them from UNCLASSIFIED"
+assert cs.assess("RSA", "RSA-1024 private-key", 1024)[0] == "disallowed"
+assert cs.assess("RSA", "X.509 certificate (sha1WithRSAEncryption)", None)[0] == "disallowed"
+assert cs.assess("AES", "aes/ecb/pkcs5padding", None)[0] == "deprecated"
+assert cs.assess("ML-DSA", "mldsa44", None)[0] == "pqc"
+strength = {("RSA", "RSA-1024", 1024): "<112", ("RSA", "RSA-2048", 2048): "112", ("RSA", "RSA-4096", 4096): ">=128",
+            ("ECDSA", "ECDSA-P-256", None): "128", ("ECDSA", "secp384r1", None): "192", ("AES", "AES-GCM-256", 256): "256",
+            ("AES", "aes-128-cbc", None): "128", ("SHA2", "SHA-256", None): "128", ("SHA1", "sha1", None): "<80",
+            ("ML-DSA", "ML-DSA-65", None): "192", ("ML-KEM", "ML-KEM-768", None): "192", ("MD5", "md5", None): None}
+strength |= {("ECDSA", "EC_SIGN_P384_SHA384", None): "192", ("AES", "AES_256_GCM", None): "256", ("AES", "A128GCM", None): "128",
+             ("AES", "aes256-gcm96", None): "256", ("ECDSA", "EccNistP521", None): "256", ("ECDSA", "secp192r1", None): "<=80", ("ML-DSA", "PQ_SIGN_ML_DSA_44", None): "128", ("ML-KEM", "ML_KEM_1024", None): "256"}
+bad = {k: (cs.strength_of(*k)[0], v) for k, v in strength.items() if cs.strength_of(*k)[0] != v}
+for name, size in {"RSA_SIGN_PKCS1_2048_SHA256": 2048, "Rsa3072": 3072, "RSA_DECRYPT_OAEP_4096_SHA1": 4096, "RSAOAEP256": None}.items():
+    got = cs.flat_asset({"name": name, "cryptoProperties": {"assetType": "algorithm"}})["size"]
+    assert got == size, (name, got)
+assert not bad, bad
+assert cs.assess("ECDSA", "ECDSA-P-192", None)[0] == "disallowed"
+assert cs.assess("RSA", "RSA-2048", 2048)[0] == "quantum-vulnerable"
+results = [{"check_id": "x.django-make-password", "path": "a/views.py", "extra": {"message": "PBKDF2-SHA256 (Django default)"}},
+           {"check_id": "x.django-password-hashers", "path": "a/settings/test.py", "extra": {"message": "django.contrib.auth.hashers.MD5PasswordHasher"}},
+           {"check_id": "x.django-password-hashers", "path": "a/settings/base.py", "extra": {"message": "my.app.CustomHasher"}}]
+cs.django_hashers(results)
+assert [r["extra"]["message"] for r in results] == ["CustomHasher"] * 3, results
+# Three ways code embeds a PEM; 10 random keys so base64 lines that start or end with "+" get tested.
+for _ in range(10):
+    key = subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:1024"],
+                         capture_output=True, text=True).stdout.strip()
+    rows = key.splitlines()
+    for code in ("KEY = (\n" + "".join(f'    "{l}\\n"\n' for l in rows) + ")\n",
+                 "const k = '" + "\\n".join(rows) + "';\n",
+                 "k := `" + "\n".join(rows) + "`\n"):
+        pem = cs.pem_block(code, code.index("-----BEGIN"), "PRIVATE KEY")
+        assert "Private-Key: (1024 bit" in cs.openssl_text(pem, "PRIVATE KEY"), code
+print("ok")
+import tempfile
+cs.RULES = str(Path(__file__).parents[1] / "rules/crypto-asset")
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    (tmp / "a.py").write_text("import hashlib\nX = 'sha256'\n")
+    (tmp / "b.py").write_text("X = 'sha256'\n")
+    (tmp / "c.sh").write_text("X=sha256\n")
+    check = cs.crypto_import_check(tmp)
+    assert (check("a.py"), check("b.py"), check("c.sh")) == (True, False, True)
+print("ok gate")

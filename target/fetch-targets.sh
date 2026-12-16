@@ -14,3 +14,30 @@ fetch() {
 fetch juice-shop https://github.com/juice-shop/juice-shop.git 3b178fd07b9f754c9d444d818448cfe58168943f
 fetch webgoat https://github.com/WebGoat/WebGoat.git 6c00fcab623d2212f28d618b4c9c66edfc6ae83f
 fetch dvwa https://github.com/digininja/DVWA.git 502ac150ce37c20ca6e04cab7c5ca959f315f2d0
+fetch authentik https://github.com/goauthentik/authentik.git e57aa95c127ec08b1e0b37875dee181d322e7762
+
+# Random real-world apps for the multi-tool test (2026-12-10). No ground truth: scored with grep candidates.
+fetch outline https://github.com/outline/outline.git 5666e92d08282d2f5bd82e3d7d97ff7ed8192a00
+fetch saleor https://github.com/saleor/saleor.git a500e153ff548eb7e197acbbce59a3aa42a86621
+fetch dependency-track https://github.com/DependencyTrack/dependency-track.git 61b954dcbc47ec5dd844fc0d229eb380c836b235
+fetch caddy https://github.com/caddyserver/caddy.git 23ef0d17ecbf79da414e48e2918886d4d1356d34
+fetch bookstack https://github.com/BookStackApp/BookStack.git 78bfcd89f49e1ea68be8c8332e8fe6441865f785
+fetch bitwarden-server https://github.com/bitwarden/server.git 5bc44db19c07192a705c699a7a1dd28cd78e0e45
+fetch vaultwarden https://github.com/dani-garcia/vaultwarden.git fa328d043ee10c5c792dd7e54b90d1ce0e0e3ff3
+fetch mastodon https://github.com/mastodon/mastodon.git 0de93163c80dbf94627cd8fcca8c02b5e618207c
+
+# Repos that use cloud KMS / Vault transit (2026-12-11).
+fetch sops https://github.com/getsops/sops.git 23ce5efa7f641259f5f81113f0caa5398f73000c
+fetch sigstore https://github.com/sigstore/sigstore.git 7ad6530c37d9ee23993421420cbcca659ecc9d45
+
+# C and C++ targets for the cipherscope absorption (2026-12-15).
+fetch curl https://github.com/curl/curl.git bd5fb7f1ec1070bccaddfd3bc0c08cbb2ce38d74
+fetch keepassxc https://github.com/keepassxreboot/keepassxc.git 2bc4c186808a877226d3ec5bc1ed247d0dccc70e
+
+# Go targets for the cipherscope absorption (2026-12-16).
+fetch step-ca https://github.com/smallstep/certificates.git ea547ee168211a4ec2bd44c647313ba9414c7295
+fetch age https://github.com/FiloSottile/age.git 27282b6f4feedd127d810e21e119d1ca61fcbadb
+# Rust targets for the Rust rules (2026-12-16).
+fetch rage https://github.com/str4d/rage.git 39ca692d9aa5d1b58cde5ac4786115fbf1a884f6
+fetch atuin https://github.com/atuinsh/atuin.git 2175046fa7b4d12e694bd201c10b614f3e2de741
+fetch kanidm https://github.com/kanidm/kanidm.git b189bcf9a40a5a76a338b23b9a9f47ad0b21c809

@@ -1,0 +1,36 @@
+{
+  "target": "dvwa",
+  "commit": "502ac150ce37c20ca6e04cab7c5ca959f315f2d0",
+  "scope": "PHP app source. Excludes external/ and vendor/. Unit = (family, file).",
+  "assets": [
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "login.php", "lines": [27]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "dvwa/includes/dvwaPage.inc.php", "lines": [650]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "vulnerabilities/brute/source/low.php", "lines": [9]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "vulnerabilities/brute/source/medium.php", "lines": [11]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "vulnerabilities/brute/source/high.php", "lines": [16]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "vulnerabilities/brute/source/impossible.php", "lines": [16]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "vulnerabilities/captcha/source/low.php", "lines": [57]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "vulnerabilities/captcha/source/medium.php", "lines": [65]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "vulnerabilities/captcha/source/high.php", "lines": [27]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "vulnerabilities/captcha/source/impossible.php", "lines": [14, 19, 24]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "vulnerabilities/csrf/test_credentials.php", "lines": [19]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "vulnerabilities/csrf/source/low.php", "lines": [12]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "vulnerabilities/csrf/source/medium.php", "lines": [14]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "vulnerabilities/csrf/source/high.php", "lines": [39]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "vulnerabilities/csrf/source/impossible.php", "lines": [15, 29]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "vulnerabilities/weak_id/source/high.php", "lines": [10]},
+    {"type": "algorithm", "name": "MD5", "family": "MD5", "file": "vulnerabilities/javascript/index.php", "lines": [43]},
+    {"type": "algorithm", "name": "MD5 (custom JS implementation)", "family": "MD5", "file": "vulnerabilities/javascript/source/low.php", "lines": [10, 18]},
+    {"type": "algorithm", "name": "SHA-256", "family": "SHA2", "file": "vulnerabilities/javascript/index.php", "lines": [57]},
+    {"type": "algorithm", "name": "SHA-256", "family": "SHA2", "file": "vulnerabilities/api/src/UserController.php", "lines": [167]},
+    {"type": "algorithm", "name": "AES-128-ECB", "family": "AES", "file": "vulnerabilities/cryptography/source/ecb_attack.php", "lines": [3, 10]},
+    {"type": "algorithm", "name": "AES-128-ECB", "family": "AES", "file": "vulnerabilities/cryptography/source/medium.php", "lines": [3]},
+    {"type": "algorithm", "name": "AES-128-CBC", "family": "AES", "file": "vulnerabilities/cryptography/source/token_library_high.php", "lines": [4, 15, 26]},
+    {"type": "algorithm", "name": "AES-256-GCM", "family": "AES", "file": "vulnerabilities/cryptography/source/token_library_impossible.php", "lines": [4, 14, 29]},
+    {"type": "algorithm", "name": "AES-128-GCM", "family": "AES", "file": "vulnerabilities/api/src/Token.php", "lines": [9, 25, 39]}
+  ],
+  "not_scored": [
+    {"what": "XOR 'cipher' (not a standard algorithm)", "file": "vulnerabilities/cryptography/source/low.php", "lines": [3]},
+    {"what": "random_bytes / openssl_random_pseudo_bytes (RNG)", "file": "vulnerabilities/api/src/Token.php", "lines": [24]}
+  ]
+}

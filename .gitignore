@@ -1,2 +1,3 @@
-target/*/src/
+target/*/src
 output/
+__pycache__/
