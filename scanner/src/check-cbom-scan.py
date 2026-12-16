@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Self-check for cbom-scan.py: family mapping, NIST status, embedded PEM parse. Run: python3 scanner/src/check-cbom-scan.py"""
 import importlib.util
+import re
 import subprocess
 from pathlib import Path
 
@@ -32,6 +33,15 @@ cases |= {"aes_256_gcm": "AES", "des_ede3_cbc": "3DES", "des_cbc": "DES", "bf_cb
           "RSASHA2256": "RSA", "ED25519": "EDDSA", "ECDH_ES_A256KW": "ECDH", "A256CBC_HS512": "AES", "Keccak-256": "SHA3", "SHA-512/256": "SHA2"}
 bad = {k: (cs.family_of(k), v) for k, v in cases.items() if cs.family_of(k) != v}
 assert not bad, bad
+UNCLASSIFIED = {"XSalsa20-Poly1305", "Salsa20", "Poly1305", "tea", "OFB", "BN256", "MD4", "RIPEMD160", "SHAKE256",
+                "BLAKE2b", "BLAKE2b-256", "BLAKE2s", "BLAKE2s-256", "BLAKE3", "HKDF"}
+rule_tests = [t for t in (Path(__file__).parents[1] / "rules/crypto-asset").rglob("detect-*.*") if t.suffix != ".yaml"]
+messages = {m.strip() for t in rule_tests for line in t.read_text().splitlines()
+            if (x := re.search(r"\bmessage:\s*(.+?)\s*$", line)) for m in x.group(1).split(",")}
+unmapped = {m for m in messages if cs.family_of(m) is None}
+assert unmapped <= UNCLASSIFIED, (f"rule test messages with no family: {sorted(unmapped - UNCLASSIFIED)}. "
+                                  "Fix: add a FAMILIES entry in cbom-scan.py, or add the name to UNCLASSIFIED if it has no family yet")
+assert UNCLASSIFIED <= unmapped, f"{sorted(UNCLASSIFIED - unmapped)} now have a family or no rule test. Fix: remove them from UNCLASSIFIED"
 assert cs.assess("RSA", "RSA-1024 private-key", 1024)[0] == "disallowed"
 assert cs.assess("RSA", "X.509 certificate (sha1WithRSAEncryption)", None)[0] == "disallowed"
 assert cs.assess("AES", "aes/ecb/pkcs5padding", None)[0] == "deprecated"

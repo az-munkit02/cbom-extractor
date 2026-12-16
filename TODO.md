@@ -96,6 +96,15 @@
   - image: scanner/.dockerignore keeps rules/fixtures and rules/.git out; Dockerfile unchanged (COPY rules)
   - [x] pushed 2026-12-16: cbom-rules main, cbom-extractor feature/crypto-asset-rules. cbom-rules CI (.github/workflows/check-rules.yml) runs check-rules.py with opengrep v2.1.0: first run passed, so the rules also validate on 2.1.0 (local runs use 1.11.5)
   - [ ] LICENSE for cbom-rules (user to decide; a public repo without a LICENSE gives no reuse rights)
+- [x] Rule tests (2026-12-16): every rule file in cbom-rules has an opengrep test file beside it (crypto-asset/<lang>/detect-x.yaml + detect-x.<ext>). Content: the algorithm used, with and without its strength set. "// ruleid: <id>" above the line, "// message: <expected>" at its end
+  - scanner/rules/check-rules.py: every rule has a test, unique ids, opengrep test (missed and unexpected findings: 204/204), expected messages (strength), message gotchas, --validate. cbom-rules CI runs it
+  - check-cbom-scan.py: every rule test message maps to a family or is listed in UNCLASSIFIED
+  - opengrep 1.11.5 test needs the test file beside the rule file with the same name ("split of tests/ and rules/ is not supported yet")
+  - bugs the tests found (now fixed): finding lost when the strength is a variable: Python RSA/DSA/DH keygen size, EC keygen curve, hmac.new digest, pbkdf2_hmac hash name; JS createHmac hash. Java "AES_256/GCM/NoPadding" not matched. Botan "EC_Group g(\"secp521r1\")" curve missed. Go mlkem duplicate, Go HMAC with New384 named HMAC-sha512
+  - regression (output/rule-tests-2026-12-16/regress and regress-real): 24 targets, 0 findings lost, 0 added: the fixed cases do not occur in these repos
+  - old per-language fixtures (fixtures/c, cpp, go, python, kms) and target/*-fixture removed: the rule tests replace them. fixtures/corpus stays (cross-scanner coverage)
+- [ ] Strength gaps (strength set in code, not in the message): Go aes.NewCipher key length; AES key size in C (mbedtls/wolfSSL/AES_set_encrypt_key bits), C++ Crypto++ key length, pyca AESGCM.generate_key(bit_length=256); PBKDF2 iterations, scrypt N, Argon2 memory, bcrypt cost (all languages; no POLICY row yet either); blake2b.New(64); HMAC hash in C (HMAC(EVP_sha256())) and Qt; Java KeyPairGenerator.initialize(size) and KeyGenerator.init(size); Node generateKeyPair modulusLength/namedCurve; PHP password_hash algorithm constant (PASSWORD_ARGON2ID still reads as bcrypt)
+- [ ] UNCLASSIFIED families (check-cbom-scan.py): SHAKE256 should be SHA3 and HKDF needs a family; decide for Salsa20, XSalsa20, Poly1305, BLAKE2/3, MD4, RIPEMD160, TEA, BN256
 - [ ] cipherscope findings in test files are kept (opengrep skips *_test.go and test dirs); filter cipherscope results with the same test rule
 - [ ] protocol and certificate assets (out of scope now): TLS versions (tls.VersionTLS10, SSL30), x509 Verify, ParsePKIX/PKCS8 key material
 - [ ] gotcha: opengrep --taint-intrafile writes call_graph.dot into the cwd (it did in 6 targets; removed)
