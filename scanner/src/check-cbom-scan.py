@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Self-check for cbom-scan.py: family mapping, NIST status, embedded PEM parse. Run: python3 scanner/src/check-cbom-scan.py"""
 import importlib.util
+import os
 import re
 import subprocess
 from pathlib import Path
 
+os.environ.setdefault("CBOM_RULES", str(Path(__file__).parents[1] / "rules/crypto-asset"))
 spec = importlib.util.spec_from_file_location("cs", Path(__file__).with_name("cbom-scan.py"))
 cs = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cs)
+leak = re.findall(r"NIST|SP 800|IR 8547|OMB|\b(?:disallowed|deprecated|acceptable|quantum-vulnerable)\b",
+                  Path(cs.__file__).read_text())
+assert not leak, (f"policy text in cbom-scan.py: {sorted(set(leak))}. Fix: move it to scanner/rules/policy.json (cbom-rules), "
+                  "so a policy change touches only that file")
 cases = {"sha256": "SHA2", "SHA-1": "SHA1", "sha1WithRSAEncryption": "RSA", "ecPublicKey": "ECDSA", "ES256": "ECDSA",
          "RS256": "RSA", "PS512": "RSA", "HS256": "HMAC", "ecdsa-with-SHA384": "ECDSA", "ed25519": "EDDSA", "x25519": "ECDH",
          "dsa": "DSA", "mldsa44": "ML-DSA", "ML-KEM-768": "ML-KEM", "SLH-DSA-SHA2-128s": "SLH-DSA", "password_hash": "BCRYPT",
