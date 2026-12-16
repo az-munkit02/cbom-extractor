@@ -90,6 +90,12 @@
   - C fix in this change: a keygen call with a non-literal size (EVP_RSA_gen(bits)) was in no rule; added variable-size rules for RSA, DSA, DH (C) and RSA (Go). EC_KEY_new_by_curve_name(var) and EVP_EC_gen(var) now give ECDSA
   - opengrep 1.11.5: named captures of two different metavariable-regex clauses do not join in one message (each copy has one of them); use one capture per rule. A message metavariable must not be a prefix of another ($M vs $MODE)
   - regression (output/go-rules-2026-12-16/regress and regress-real): 0 findings lost on all 21 targets. c-fixture shows only a line shift (4 new test lines). New findings are in Go code only: authentik +16, caddy +33, sigstore +197, sops +20, corpus go/main.go 0/9 to 9/9, keepassxc +1 (the hmac.New(sha1.New) line only cipherscope found before)
+- [x] Rules moved to their own repo (2026-12-16): github.com/az-munkit02/cbom-rules (public), git submodule at scanner/rules. Clone cbom-extractor with --recurse-submodules
+  - history kept with git subtree split (5 commits: Python batch, C, C++, C fix, Go). Rules tree same as before the move (f36f190)
+  - fixtures (corpus, C, C++, Go, Python, KMS) were gitignored under target/*/src; now in cbom-rules fixtures/<name>, and target/<name>/src is a symlink to them. Scores unchanged after the move
+  - image: scanner/.dockerignore keeps rules/fixtures and rules/.git out; Dockerfile unchanged (COPY rules)
+  - [ ] push cbom-rules main before cbom-extractor (the submodule commit must exist on GitHub). Ask user first
+  - [ ] LICENSE for cbom-rules (user to decide; a public repo without a LICENSE gives no reuse rights)
 - [ ] cipherscope findings in test files are kept (opengrep skips *_test.go and test dirs); filter cipherscope results with the same test rule
 - [ ] protocol and certificate assets (out of scope now): TLS versions (tls.VersionTLS10, SSL30), x509 Verify, ParsePKIX/PKCS8 key material
 - [ ] gotcha: opengrep --taint-intrafile writes call_graph.dot into the cwd (it did in 6 targets; removed)

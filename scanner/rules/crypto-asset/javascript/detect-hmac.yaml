@@ -1,8 +1,0 @@
-rules:
-  - id: crypto-js-hmac
-    message: HMAC-$ALG
-    severity: INFO
-    languages: [javascript, typescript]
-    pattern-either:
-      - pattern: crypto.createHmac("$ALG", ...)
-      - pattern: createHmac("$ALG", ...)

@@ -1,0 +1,3 @@
+[submodule "scanner/rules"]
+	path = scanner/rules
+	url = https://github.com/az-munkit02/cbom-rules.git

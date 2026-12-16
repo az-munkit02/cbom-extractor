@@ -1,9 +1,0 @@
-rules:
-  # Fernet spec (fernet/spec Spec.md): AES-128-CBC encryption plus HMAC-SHA256. Name keeps AES only: "hmac" in the name would make the family HMAC.
-  - id: python-fernet
-    message: AES-128-CBC (Fernet)
-    severity: INFO
-    languages: [python]
-    pattern-either:
-      - pattern: cryptography.fernet.Fernet(...)
-      - pattern: cryptography.fernet.MultiFernet(...)
