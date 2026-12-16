@@ -37,6 +37,10 @@ cases |= {"aes_256_gcm": "AES", "des_ede3_cbc": "3DES", "des_cbc": "DES", "bf_cb
           "P-224": "ECDSA", "ECDH-P256": "ECDH", "kyber-768": "ML-KEM", "mldsa-65": "ML-DSA", "Dilithium3": "ML-DSA",
           "SLH-DSA-SHA2-128s": "SLH-DSA", "X25519MLKEM768": "ML-KEM", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256": "RSA", "ECDSAWithSHA384": "ECDSA",
           "RSASHA2256": "RSA", "ED25519": "EDDSA", "ECDH_ES_A256KW": "ECDH", "A256CBC_HS512": "AES", "Keccak-256": "SHA3", "SHA-512/256": "SHA2"}
+cs.run("missing-tool", ["cbom-no-such-tool"], Path(os.devnull))
+assert cs.status["missing-tool"] == "not installed", cs.status
+opengrep_cmd = Path(cs.__file__).read_text().split("def opengrep_leg", 1)[1].split("def ", 1)[0]
+assert "--no-git-ignore" in opengrep_cmd, "opengrep must not follow .gitignore: the image has no git, so a local run must match it"
 cs.POLICY_DATE = "2026-12-16"
 bad = {k: (cs.family_of(k), v) for k, v in cases.items() if cs.family_of(k) != v}
 assert not bad, bad

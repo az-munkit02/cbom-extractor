@@ -42,6 +42,8 @@ def run(leg, cmd, log_path, cwd=None, timeout=LEG_TIMEOUT_S):
             status[leg] = "ok" if code == 0 else f"exit {code}"
         except subprocess.TimeoutExpired:
             status[leg] = f"timeout after {timeout}s"
+        except FileNotFoundError:
+            status[leg] = "not installed"
 
 def primitive_of(name):
     low = name.lower()
@@ -49,7 +51,7 @@ def primitive_of(name):
 
 def opengrep_leg(repo, legs):
     out = legs / "opengrep.json"
-    run("opengrep", ["opengrep", "scan", "--config", RULES, "--json", f"--json-output={out}", "--quiet",
+    run("opengrep", ["opengrep", "scan", "--config", RULES, "--json", f"--json-output={out}", "--quiet", "--no-git-ignore",
                        *[f"--exclude={d}" for d in sorted(TEST_DIRS)], "."],
         legs / "opengrep.log", cwd=repo)
     if not out.exists():
