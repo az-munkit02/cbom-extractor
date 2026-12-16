@@ -94,7 +94,7 @@
   - history kept with git subtree split (5 commits: Python batch, C, C++, C fix, Go). Rules tree same as before the move (f36f190)
   - fixtures (corpus, C, C++, Go, Python, KMS) were gitignored under target/*/src; now in cbom-rules fixtures/<name>, and target/<name>/src is a symlink to them. Scores unchanged after the move
   - image: scanner/.dockerignore keeps rules/fixtures and rules/.git out; Dockerfile unchanged (COPY rules)
-  - [ ] push cbom-rules main before cbom-extractor (the submodule commit must exist on GitHub). Ask user first
+  - [x] pushed 2026-12-16: cbom-rules main, cbom-extractor feature/crypto-asset-rules. cbom-rules CI (.github/workflows/check-rules.yml) runs check-rules.py with opengrep v2.1.0: first run passed, so the rules also validate on 2.1.0 (local runs use 1.11.5)
   - [ ] LICENSE for cbom-rules (user to decide; a public repo without a LICENSE gives no reuse rights)
 - [ ] cipherscope findings in test files are kept (opengrep skips *_test.go and test dirs); filter cipherscope results with the same test rule
 - [ ] protocol and certificate assets (out of scope now): TLS versions (tls.VersionTLS10, SSL30), x509 Verify, ParsePKIX/PKCS8 key material
