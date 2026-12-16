@@ -7,6 +7,7 @@ import re
 import subprocess
 import uuid
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 SKIP_DIRS = {".git", "node_modules"}
@@ -251,6 +252,7 @@ FAMILIES = [
 ]
 POLICY = json.loads((Path(RULES).parent / "policy.json").read_text())
 REFS = {k: v["title"] for k, v in POLICY["sources"].items()} | POLICY["text"]
+POLICY_DATE = date.today().isoformat()
 
 def cite(template):
     return template.format(**REFS)
@@ -302,7 +304,11 @@ def assess(family, name, size):
         return verdict(POLICY["overrides"]["weak_signature_hash"])
     if family == "AES" and "ecb" in low:
         return verdict(POLICY["overrides"]["aes_ecb"])
-    return verdict(row) if row else ("not-assessed", "", "")
+    if not row:
+        return "not-assessed", "", ""
+    steps = POLICY["timelines"].get(row.get("timeline"), {}).get("steps", [])
+    status = next((t["status"] for t in reversed(steps) if t["from"] <= POLICY_DATE), row["status"])
+    return status, cite(row["note"]), cite(row["source"])
 
 def flat_asset(c):
     cp = c.get("cryptoProperties", {})
@@ -356,7 +362,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--repo", default="/src", help="repo folder (default /src)")
     ap.add_argument("-o", "--out", default="/out", help="output folder (default /out)")
+    ap.add_argument("--policy-date", type=date.fromisoformat, default=date.today(), help="judge status as of this day, YYYY-MM-DD (default today)")
     args = ap.parse_args()
+    global POLICY_DATE
+    POLICY_DATE = args.policy_date.isoformat()
     repo, out = Path(args.repo), Path(args.out).resolve()
     legs = out / "legs"
     legs.mkdir(parents=True, exist_ok=True)
@@ -368,7 +377,7 @@ def main():
     (out / "cbom.cdx.json").write_text(json.dumps(bom, indent=2))
     assets = [flat_asset(c) for c in bom["components"]]
     result = {
-        "input": {"repo": repo.name},
+        "input": {"repo": repo.name, "policy_date": POLICY_DATE},
         "legs": status,
         "bom": "cbom.cdx.json",
         "summary": dict(Counter(a["type"] for a in assets)),
