@@ -134,7 +134,11 @@
 - [x] Policy in its own file (2026-12-16): scanner/rules/policy.json (cbom-rules). Sources with URL, sha256, stage and read date; status rows, override rules, strength tables. cbom-scan.py holds no policy text (check-cbom-scan.py fails if it does); check-rules.py validates policy.json in cbom-rules CI
   - same output: old vs new enricher on 6714 real components (193 cbom.cdx.json in output/) and 16211 family x name x size cases, 0 different
   - NIST IR 8547 final (2026-10) Table 2 checked: ECDSA >= 112 bits deprecated after 2030, disallowed after 2035 (the withdrawn 2024 draft gave >= 128 bits only "disallowed after 2035")
-- [ ] Policy dates: status computed against the scan date (quantum-vulnerable becomes deprecated after 2030), so time alone changes status without a new NIST document
+- [x] Policy dates (2026-12-16): policy.json timelines; status is judged as of --policy-date (default today), written to cbom-result.json input.policy_date
+  - quantum_vulnerable (RSA, ECDSA, EdDSA, ECDH, DH): deprecated from 2031-01-01, disallowed from 2036-01-01 (IR 8547 final Tables 2, 4). disallowed_after_2030 (SHA-1: IR 8547 Table 8 note 4, FIPS modules; SHA-224: SP 800-131A r3 draft)
+  - "after 2030" = from 2031-01-01: r3 draft line 454 "deprecated through December 31, 2030, and disallowed after 2030"
+  - check-cbom-scan.py pins POLICY_DATE to 2026-12-16 so tests do not change with the clock; date tests at 2030-12-31, 2031-01-01, 2035-12-31, 2036-01-01
+  - today vs main: 6714 components, 0 different. rage at 2031-01-01: 4 quantum-vulnerable -> deprecated; at 2036-01-01: disallowed
 - [ ] Monthly policy job (GitHub Actions cron in cbom-rules): fetch each source URL, compare sha256 and CSRC stage (draft, final, withdrawn); on change open an issue, never edit policy.json. Treat an unreachable site (CSRC gave 503 on 2026-12-16) as a warning, not a change
 - [ ] ES256/ES384/ES512 give no strength (ECDSA P-256/384/521)
   - no third-party machine-readable list gives status + dates per algo. CycloneDX registry = names only; CBOMkit rego = quantum-safe yes/no only; Mozilla JSON + ciphersuite.info = TLS suites only

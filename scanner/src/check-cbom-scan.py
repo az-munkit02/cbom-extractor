@@ -37,6 +37,7 @@ cases |= {"aes_256_gcm": "AES", "des_ede3_cbc": "3DES", "des_cbc": "DES", "bf_cb
           "P-224": "ECDSA", "ECDH-P256": "ECDH", "kyber-768": "ML-KEM", "mldsa-65": "ML-DSA", "Dilithium3": "ML-DSA",
           "SLH-DSA-SHA2-128s": "SLH-DSA", "X25519MLKEM768": "ML-KEM", "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256": "RSA", "ECDSAWithSHA384": "ECDSA",
           "RSASHA2256": "RSA", "ED25519": "EDDSA", "ECDH_ES_A256KW": "ECDH", "A256CBC_HS512": "AES", "Keccak-256": "SHA3", "SHA-512/256": "SHA2"}
+cs.POLICY_DATE = "2026-12-16"
 bad = {k: (cs.family_of(k), v) for k, v in cases.items() if cs.family_of(k) != v}
 assert not bad, bad
 UNCLASSIFIED = {"XSalsa20-Poly1305", "Salsa20", "Poly1305", "tea", "OFB", "BN256", "MD4", "RIPEMD160", "SHAKE256",
@@ -66,6 +67,15 @@ for name, size in {"RSA_SIGN_PKCS1_2048_SHA256": 2048, "Rsa3072": 3072, "RSA_DEC
 assert not bad, bad
 assert cs.assess("ECDSA", "ECDSA-P-192", None)[0] == "disallowed"
 assert cs.assess("RSA", "RSA-2048", 2048)[0] == "quantum-vulnerable"
+for day, want in {"2030-12-31": "quantum-vulnerable", "2031-01-01": "deprecated", "2035-12-31": "deprecated", "2036-01-01": "disallowed"}.items():
+    cs.POLICY_DATE = day
+    got = {f: cs.assess(f, n, None)[0] for f, n in (("ECDSA", "ECDSA-P-256"), ("RSA", "RSA-3072"), ("EDDSA", "Ed25519"), ("ECDH", "X25519"), ("DH", "DH"))}
+    assert set(got.values()) == {want}, (day, got)
+cs.POLICY_DATE = "2031-01-01"
+after_2030 = {f: cs.assess(f, n, s)[0] for f, n, s in (("SHA1", "sha1", None), ("SHA224", "SHA-224", None), ("SHA2", "SHA-256", None),
+                                                        ("ML-KEM", "ML-KEM-768", None), ("RSA", "RSA-1024", 1024), ("AES", "aes/ecb/pkcs5padding", None))}
+assert after_2030 == {"SHA1": "disallowed", "SHA224": "disallowed", "SHA2": "acceptable", "ML-KEM": "pqc", "RSA": "disallowed", "AES": "deprecated"}, after_2030
+cs.POLICY_DATE = "2026-12-16"
 results = [{"check_id": "x.django-make-password", "path": "a/views.py", "extra": {"message": "PBKDF2-SHA256 (Django default)"}},
            {"check_id": "x.django-password-hashers", "path": "a/settings/test.py", "extra": {"message": "django.contrib.auth.hashers.MD5PasswordHasher"}},
            {"check_id": "x.django-password-hashers", "path": "a/settings/base.py", "extra": {"message": "my.app.CustomHasher"}}]
