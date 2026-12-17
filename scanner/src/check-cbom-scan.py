@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Self-check for cbom-scan.py: family mapping, NIST status, embedded PEM parse. Run: python3 scanner/src/check-cbom-scan.py"""
 import importlib.util
+import json
 import os
 import re
 import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 os.environ.setdefault("CBOM_RULES", str(Path(__file__).parents[1] / "rules/crypto-asset"))
@@ -103,7 +106,6 @@ for _ in range(10):
         pem = cs.pem_block(code, code.index("-----BEGIN"), "PRIVATE KEY")
         assert "Private-Key: (1024 bit" in cs.openssl_text(pem, "PRIVATE KEY"), code
 print("ok")
-import tempfile
 cs.RULES = str(Path(__file__).parents[1] / "rules/crypto-asset")
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
@@ -113,6 +115,23 @@ with tempfile.TemporaryDirectory() as tmp:
     check = cs.crypto_import_check(tmp)
     assert (check("a.py"), check("b.py"), check("c.sh")) == (True, False, True)
 print("ok gate")
+with tempfile.TemporaryDirectory() as tmp:
+    subprocess.run([sys.executable, "-I", "-B", str(Path(__file__).with_name("cbom-scan.py")), "--repo", cs.RULES, "-o", tmp],
+                   check=True, capture_output=True)
+    res = json.loads((Path(tmp) / "cbom-result.json").read_text())
+found = {loc for a in res["assets"] for loc in a["locations"]}
+want = []
+for t in sorted(Path(cs.RULES).rglob("detect-*.*")):
+    lines = t.read_text().splitlines() if t.suffix != ".yaml" else []
+    for n, line in enumerate(lines, 1):
+        if re.search(r"(?<!todo)ruleid:", line):
+            tgt = next(i for i in range(n + 1, len(lines) + 1) if not re.match(r"\s*(//|#|--|%|/\*)", lines[i - 1]))
+            want.append(f"{t.relative_to(cs.RULES)}:{tgt}")
+missing = [w for w in want if w not in found]
+assert want and not missing, (f"{len(missing)} rule test lines give no CBOM asset when cbom-scan.py scans {cs.RULES}: {missing[:10]}. "
+                              "Fix: opengrep must be on PATH and load every rule (read legs/opengrep.log of that scan); "
+                              "if opengrep finds the line, cbom-scan.py post-processing drops it")
+print("ok rule tests reach the CBOM", len(want))
 
 CIPHERSCOPE_COVERED_MIN = 367
 covered = sum(bool(r["covered_by"]) for r in cov.coverage(cov.RULES / "third_party/cipherscope-patterns.toml"))
