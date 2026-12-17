@@ -140,6 +140,8 @@
   - check-cbom-scan.py pins POLICY_DATE to 2026-12-16 so tests do not change with the clock; date tests at 2030-12-31, 2031-01-01, 2035-12-31, 2036-01-01
   - today vs main: 6714 components, 0 different. rage at 2031-01-01: 4 quantum-vulnerable -> deprecated; at 2036-01-01: disallowed
 - [ ] Monthly policy job (GitHub Actions cron in cbom-rules): fetch each source URL, compare sha256 and CSRC stage (draft, final, withdrawn); on change open an issue, never edit policy.json. Treat an unreachable site (CSRC gave 503 on 2026-12-16) as a warning, not a change
+- [x] Regression script in the repo (2026-12-16): scanner/src/regress.py (was rust-regress.sh + diff-runs.py in a temp folder). Targets from target/*/src, refuses a non-empty output folder, exits 1 on a lost finding
+  - cbom-scan.py: opengrep gets --no-git-ignore (the image has no git, so a local run now matches it; before, only a local wrapper added it); a missing tool gives status "not installed" instead of a crash
 - [ ] ES256/ES384/ES512 give no strength (ECDSA P-256/384/521)
   - no third-party machine-readable list gives status + dates per algo. CycloneDX registry = names only; CBOMkit rego = quantum-safe yes/no only; Mozilla JSON + ciphersuite.info = TLS suites only
   - bodies disagree: ETSI TS 119 312 v2.1.1 (2026-06) Table 6 ends RSA 1900-2999 bits on 2026-12-31 (ECCG ACM v2.0); NIST IR 8547 allows RSA-2048 to 2030
