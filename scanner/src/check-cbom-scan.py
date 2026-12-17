@@ -20,7 +20,7 @@ assert not leak, (f"policy text in cbom-scan.py: {sorted(set(leak))}. Fix: move 
 cases = {"sha256": "SHA2", "SHA-1": "SHA1", "sha1WithRSAEncryption": "RSA", "ecPublicKey": "ECDSA", "ES256": "ECDSA",
          "RS256": "RSA", "PS512": "RSA", "HS256": "HMAC", "ecdsa-with-SHA384": "ECDSA", "ed25519": "EDDSA", "x25519": "ECDH",
          "dsa": "DSA", "mldsa44": "ML-DSA", "ML-KEM-768": "ML-KEM", "SLH-DSA-SHA2-128s": "SLH-DSA", "password_hash": "BCRYPT",
-         "AES128-GCM": "AES", "aes/ecb/pkcs5padding": "AES", "DESede": "3DES", "des": "DES", "md5": "MD5", "sha3-256": "SHA3", "SHA384": "SHA2", "sha3_512": "SHA3", "SHA3": "SHA3", "sha-3": "SHA3", "sha3-224": "SHA224", "RC4Drop": "RC4", "P256-KeyAgreement": "ECDH", "ECDH-P384": "ECDH", "ECDSA-P521": "ECDSA", "HKDF": "HKDF", "HKDF-sha256": "HKDF", "sha384": "SHA2", "sha3withrsa": "RSA", "EC-P-256": "ECDSA",
+         "AES128-GCM": "AES", "aes/ecb/pkcs5padding": "AES", "DESede": "3DES", "des": "DES", "md5": "MD5", "sha3-256": "SHA3", "SHA384": "SHA2", "sha3_512": "SHA3", "SHA3": "SHA3", "sha-3": "SHA3", "sha3-224": "SHA224", "RC4Drop": "RC4", "sha3_224": "SHA224", "SHA3_224": "SHA224", "SHA3_256": "SHA3", "P256-KeyAgreement": "ECDH", "ECDH-P384": "ECDH", "ECDSA-P521": "ECDSA", "HKDF": "HKDF", "HKDF-sha256": "HKDF", "sha384": "SHA2", "sha3withrsa": "RSA", "EC-P-256": "ECDSA",
          "SHA-224": "SHA224", "hmacsha1": "HMAC", "EC-256 private-key": "ECDSA", "argon2id": "ARGON2"}
 # Cloud KMS enum spellings (AWS, GCP, Azure Go SDK, Vault transit).
 cases |= {"EccNistP256": "ECDSA", "ECC_SECG_P256K1": "ECDSA", "ECC_NIST_EDWARDS25519": "EDDSA", "RsassaPssSha256": "RSA",
@@ -114,7 +114,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert (check("a.py"), check("b.py"), check("c.sh")) == (True, False, True)
 print("ok gate")
 
-CIPHERSCOPE_COVERED_MIN = 345
+CIPHERSCOPE_COVERED_MIN = 367
 covered = sum(bool(r["covered_by"]) for r in cov.coverage(cov.RULES / "third_party/cipherscope-patterns.toml"))
 assert covered >= CIPHERSCOPE_COVERED_MIN, (f"rule tests prove {covered} cipherscope entries, fewer than {CIPHERSCOPE_COVERED_MIN}. "
                                             "Fix: restore the rule test that proved the lost entry (cipherscope-coverage.py -o lists them)")

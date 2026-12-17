@@ -50,3 +50,7 @@ fetch roundcube https://github.com/roundcube/roundcubemail.git f32452c55f2248763
 # Real apps that use crypto-js, to check the JavaScript rules on real code (2026-12-17). Answer key: output/crypto-js-targets-2026-12-17/expected.json
 fetch buster https://github.com/dessant/buster.git b445e435f2c9c95d7c8c680d647c97a2dde8aa05
 fetch go-view https://github.com/dromara/go-view.git 7d88704d9c18fa8c11459fbf7a8b2fca5c4baea8
+
+# Real Kotlin code that uses korlibs crypto (Krypto), to check the Kotlin rules (2026-12-17). Answer key: output/kotlin-rules-2026-12-17/expected.json
+fetch halcyon https://github.com/tigase/halcyon.git c47b65c0ca7fb426f6db810322e993a8dc9968db
+fetch spotify-web-api-kotlin https://github.com/adamint/spotify-web-api-kotlin.git 7fffec5768e2a7d9fe16029240f39704178dad07

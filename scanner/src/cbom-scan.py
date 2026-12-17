@@ -244,7 +244,7 @@ FAMILIES = [
     ("DSA", r"^dsa\b|withdsa|^dss"),
     ("DH", r"^dh\b|diffie"),
     ("MD5", r"md5"),
-    ("SHA224", r"sha-?224|sha512/224|sha3-224"),
+    ("SHA224", r"sha-?224|sha512/224|sha3[-_]224"),
     ("SHA3", r"sha-?3([-_]?(224|256|384|512))?\b|keccak"),
     ("SHA1", r"sha-?1(\b|with)"),
     ("SHA2", r"sha-?(2|256|384|512)"),
