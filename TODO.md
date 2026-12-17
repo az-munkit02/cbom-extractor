@@ -149,7 +149,11 @@
   - 2026-12-17 JavaScript and TypeScript done: 48/48 each, total 249/1122. New rules: crypto-js hash, HMAC, cipher (with mode), PBKDF2 and module imports; Node PBKDF2, scrypt, HKDF, EC curve and RSA size. Node HMAC ids renamed to node-crypto-hmac*. Known misses are todoruleid lines in javascript/detect-hash.js
   - Real code check (2026-12-17, targets buster and go-view): 6 of 6 expected found, 0 extra; cipherscope found 4 and gave no mode. Files: output/crypto-js-targets-2026-12-17
   - Gap in both scanners: crypto in .vue and .html files is not read (netdisk-fast-download has CryptoJS.AES with ECB in web-front/src/views/Home.vue and webroot/auth-encrypt.html)
-  - Order: then the languages with no rules (Swift, ObjC, Erlang, Kotlin, PHP), then tests for the entries the existing rules do not prove
+  - 2026-12-17 Swift done: 96/96, total 345/1122. Rules for CryptoKit, CommonCrypto (with ECB), Security (key type, key size, SecKeyAlgorithm), CryptoSwift (with AES mode) and Swift-Sodium. KeePassium: 23 of 23 expected lines plus 3 ChaCha20 lines the key missed, 0 false; cipherscope 10. Files: output/swift-rules-2026-12-17
+  - Swift known limits: SecKey key size only when it is a number in the same dictionary literal; app-defined classes (KeePassium Argon2idKDF, Twofish wrapper) are not matched
+  - Candidate, not checked: CryptoKit ML-KEM and ML-DSA types (iOS 26). Read the Apple docs before a rule
+  - Same line can give two assets of one family (EC and EC-P-256, AES and AES-ECB, rsa and rsa-3072). Decide: keep both, or drop the less specific one in cbom-scan.py
+  - Order: then the languages with no rules (ObjC, Erlang, Kotlin, PHP), then tests for the entries the existing rules do not prove
 - [ ] Measured cipherscope value (2026-12-17, output/cipherscope-alone-2026-12-17 and output/cipherscope-langs-2026-12-17, compare.json in each)
   - 21 old targets, app code: 324 of 389 cipherscope algorithm rows are on an opengrep line; about 10 real extra (keepassxc Twofish/Salsa20/ChaCha20 wrapper, authentik hashes.SHA256() argument, mastodon createHash(ALGORITHM), inner hash of HMAC(SHA-256)); the rest are import lines, error strings, #define; corpus rust/main.rs:17 called Ed25519 (expected ECDSA)
   - Swift (KeePassium): opengrep 0 Swift findings, cipherscope 10, all real (CryptoKit SHA256, P256, Curve25519, Insecure.SHA1, kSecAttrKeyTypeRSA). cipherscope misses CommonCrypto calls (CC_SHA256, CCHmac kCCHmacAlgSHA1/256/512, kSecAttrKeyTypeEC). opengrep parses Swift: CC_SHA256(...) and CCHmacAlgorithm($A) match

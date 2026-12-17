@@ -238,7 +238,7 @@ FAMILIES = [
     ("ECDH", r"ecies|dhkem|hpke"),
     ("HMAC", r"hmac|^hs(256|384|512)$"),
     ("RSA", r"rsa|^(rs|ps)(256|384|512)$"),
-    ("ECDH", r"ecdh|x25519|x448|curve(25519|448)"),
+    ("ECDH", r"ecdh|x25519|x448|curve(25519|448)|p-?(256|384|521)-?key-?agreement"),
     ("EDDSA", r"ed25519|ed448|eddsa|edwards25519"),
     ("ECDSA", r"ecdsa|^ecc?\b|^ec-?hsm\b|^ecpublickey$|^es(256|384|512|256k)$|sec[pg]|prime256|brainpool|p-?(224|256|384|521)\b"),
     ("DSA", r"^dsa\b|withdsa|^dss"),
@@ -302,7 +302,7 @@ def assess(family, name, size):
     if family == "RSA" and size and size < weak["rsa_min_size"] or family == "ECDSA" and size and size < weak["ecdsa_min_size"] \
             or bits in weak["weak_strength"]:
         return verdict(weak)
-    if re.search(r"(sha-?1|md5)-?with", low):
+    if re.search(r"(sha-?1|md5)-?with|signature\w*(sha1|md5)$", low):
         return verdict(POLICY["overrides"]["weak_signature_hash"])
     if family == "AES" and "ecb" in low:
         return verdict(POLICY["overrides"]["aes_ecb"])
