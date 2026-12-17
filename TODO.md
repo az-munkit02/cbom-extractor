@@ -148,6 +148,10 @@
   - Kotlin (KeePassDX): opengrep 48 .kt locations, cipherscope 0 algorithm rows. PHP (Roundcube): cipherscope 10 algorithm rows, all on an opengrep line
   - Libraries: 20 distinct in app code; weak evidence for some ("PHP Std" and "OpenSSL (PHP)" on the `<?php` line, GLib from a docs example)
   - Not measured: ObjC, Erlang (no target)
+  - cipherscope's own fixtures (output/cipherscope-fixtures-2026-12-17/compare.json), cipherscope algorithm rows that our rules match on the same line or in the same file: cpp 238/240, go 107/107, java 88/89, python 111/114, rust 21/23, openssl_c 6/6, php 2/2, typescript 10/13, javascript 15/27, swift 0/58, objc 0/94
+  - Gaps from that: no crypto-js (CryptoJS.*) rules; no Node pbkdf2Sync, scryptSync, hkdfSync; Tink key templates (AES256_GCM, XCHACHA20_POLY1305); ring EcdsaKeyPair::generate_pkcs8; mbedTLS SHA-224 by flag; no Swift or ObjC rules
+  - opengrep has no ObjC or Erlang parser, but a languages: [regex] rule with paths include *.m matched CC_MD5 to CC_SHA512 in the ObjC fixture
+  - Rule ids crypto-js-hmac and crypto-js-hmac-variable-hash match Node crypto.createHmac, not the crypto-js library: rename
 - [ ] ES256/ES384/ES512 give no strength (ECDSA P-256/384/521)
   - no third-party machine-readable list gives status + dates per algo. CycloneDX registry = names only; CBOMkit rego = quantum-safe yes/no only; Mozilla JSON + ciphersuite.info = TLS suites only
   - bodies disagree: ETSI TS 119 312 v2.1.1 (2026-06) Table 6 ends RSA 1900-2999 bits on 2026-12-31 (ECCG ACM v2.0); NIST IR 8547 allows RSA-2048 to 2030
