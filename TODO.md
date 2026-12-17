@@ -104,7 +104,8 @@
   - regression (output/rule-tests-2026-12-16/regress and regress-real): 24 targets, 0 findings lost, 0 added: the fixed cases do not occur in these repos
   - old per-language fixtures (fixtures/c, cpp, go, python, kms) and target/*-fixture removed: the rule tests replace them. fixtures/corpus stays (cross-scanner coverage)
 - [ ] Strength gaps (strength set in code, not in the message): Go aes.NewCipher key length; AES key size in C (mbedtls/wolfSSL/AES_set_encrypt_key bits), C++ Crypto++ key length, pyca AESGCM.generate_key(bit_length=256); PBKDF2 iterations, scrypt N, Argon2 memory, bcrypt cost (all languages; no POLICY row yet either); blake2b.New(64); HMAC hash in C (HMAC(EVP_sha256())) and Qt; Java KeyPairGenerator.initialize(size) and KeyGenerator.init(size); Node generateKeyPair modulusLength/namedCurve; PHP password_hash algorithm constant (PASSWORD_ARGON2ID still reads as bcrypt); Rust bcrypt::hash cost, scrypt::Params, pbkdf2 rounds, Argon2 Params (same KDF gap)
-- [ ] UNCLASSIFIED families (check-cbom-scan.py): SHAKE256 should be SHA3 and HKDF needs a family; decide for Salsa20, XSalsa20, Poly1305, BLAKE2/3, MD4, RIPEMD160, TEA, BN256, Falcon (FN-DSA)
+- [ ] file-scan with LibreSSL (/usr/bin/openssl on macOS) cannot read Ed25519 PEM keys and drops the algorithm with no warning (sigstore, 2026-12-17). Fix: record the openssl version in run.log, or stop when it is LibreSSL
+- [ ] UNCLASSIFIED families (check-cbom-scan.py): SHAKE256 should be SHA3 (HKDF got its own family on 2026-12-17, not assessed until policy.json has a row); decide for Salsa20, XSalsa20, Poly1305, BLAKE2/3, MD4, RIPEMD160, TEA, BN256, Falcon (FN-DSA)
 - [ ] cipherscope findings in test files are kept (opengrep skips *_test.go and test dirs); filter cipherscope results with the same test rule
 - [ ] protocol and certificate assets (out of scope now): TLS versions (tls.VersionTLS10, SSL30), x509 Verify, ParsePKIX/PKCS8 key material
 - [ ] gotcha: opengrep --taint-intrafile writes call_graph.dot into the cwd (it did in 6 targets; removed)
@@ -145,7 +146,8 @@
 - [ ] Migrate every cipherscope rule into opengrep rules (decided 2026-12-17: written by hand, tests first, quality over count). Then remove cipherscope from the image and keep it only as a benchmark
   - Progress check: scanner/src/cipherscope-coverage.py. An entry counts only when a rule-test line in that language (C proves C++, JS proves TypeScript) matches its symbol regex and expects the same family. check-cbom-scan.py fails if the count drops; raise CIPHERSCOPE_COVERED_MIN after each step
   - 2026-12-17 start: 155/1122 (library x language x algorithm). C++ 39/275, C 32/166, Python 22/98, Swift 0/96, Java 4/92, PHP 1/76, Go 36/74, ObjC 0/58, JavaScript 1/48, TypeScript 1/48, Rust 19/42, Erlang 0/27, Kotlin 0/22
-  - Order: JavaScript and TypeScript (crypto-js, Node KDF, rename crypto-js-hmac), then the languages with no rules (Swift, ObjC, Erlang, Kotlin, PHP), then tests for the entries the existing rules do not prove
+  - 2026-12-17 JavaScript and TypeScript done: 48/48 each, total 249/1122. New rules: crypto-js hash, HMAC, cipher (with mode), PBKDF2 and module imports; Node PBKDF2, scrypt, HKDF, EC curve and RSA size. Node HMAC ids renamed to node-crypto-hmac*. Known misses are todoruleid lines in javascript/detect-hash.js
+  - Order: then the languages with no rules (Swift, ObjC, Erlang, Kotlin, PHP), then tests for the entries the existing rules do not prove
 - [ ] Measured cipherscope value (2026-12-17, output/cipherscope-alone-2026-12-17 and output/cipherscope-langs-2026-12-17, compare.json in each)
   - 21 old targets, app code: 324 of 389 cipherscope algorithm rows are on an opengrep line; about 10 real extra (keepassxc Twofish/Salsa20/ChaCha20 wrapper, authentik hashes.SHA256() argument, mastodon createHash(ALGORITHM), inner hash of HMAC(SHA-256)); the rest are import lines, error strings, #define; corpus rust/main.rs:17 called Ed25519 (expected ECDSA)
   - Swift (KeePassium): opengrep 0 Swift findings, cipherscope 10, all real (CryptoKit SHA256, P256, Curve25519, Insecure.SHA1, kSecAttrKeyTypeRSA). cipherscope misses CommonCrypto calls (CC_SHA256, CCHmac kCCHmacAlgSHA1/256/512, kSecAttrKeyTypeEC). opengrep parses Swift: CC_SHA256(...) and CCHmacAlgorithm($A) match
@@ -155,7 +157,6 @@
   - cipherscope's own fixtures (output/cipherscope-fixtures-2026-12-17/compare.json), cipherscope algorithm rows that our rules match on the same line or in the same file: cpp 238/240, go 107/107, java 88/89, python 111/114, rust 21/23, openssl_c 6/6, php 2/2, typescript 10/13, javascript 15/27, swift 0/58, objc 0/94
   - Gaps from that: no crypto-js (CryptoJS.*) rules; no Node pbkdf2Sync, scryptSync, hkdfSync; Tink key templates (AES256_GCM, XCHACHA20_POLY1305); ring EcdsaKeyPair::generate_pkcs8; mbedTLS SHA-224 by flag; no Swift or ObjC rules
   - opengrep has no ObjC or Erlang parser, but a languages: [regex] rule with paths include *.m matched CC_MD5 to CC_SHA512 in the ObjC fixture
-  - Rule ids crypto-js-hmac and crypto-js-hmac-variable-hash match Node crypto.createHmac, not the crypto-js library: rename
 - [ ] ES256/ES384/ES512 give no strength (ECDSA P-256/384/521)
   - no third-party machine-readable list gives status + dates per algo. CycloneDX registry = names only; CBOMkit rego = quantum-safe yes/no only; Mozilla JSON + ciphersuite.info = TLS suites only
   - bodies disagree: ETSI TS 119 312 v2.1.1 (2026-06) Table 6 ends RSA 1900-2999 bits on 2026-12-31 (ECCG ACM v2.0); NIST IR 8547 allows RSA-2048 to 2030

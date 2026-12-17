@@ -234,7 +234,7 @@ def file_scan_leg(repo):
 # so pbkdf2-hmac-sha256 is PBKDF2).
 FAMILIES = [
     ("ML-DSA", r"ml-?dsa|dilithium"), ("ML-KEM", r"ml-?kem|kyber|xwing"), ("SLH-DSA", r"slh-?dsa|sphincs"),
-    ("BCRYPT", r"bcrypt|password-hash"), ("ARGON2", r"argon2"), ("SCRYPT", r"scrypt"), ("PBKDF2", r"pbkdf2"),
+    ("BCRYPT", r"bcrypt|password-hash"), ("ARGON2", r"argon2"), ("SCRYPT", r"scrypt"), ("PBKDF2", r"pbkdf2"), ("HKDF", r"^hkdf"),
     ("ECDH", r"ecies|dhkem|hpke"),
     ("HMAC", r"hmac|^hs(256|384|512)$"),
     ("RSA", r"rsa|^(rs|ps)(256|384|512)$"),
@@ -245,7 +245,7 @@ FAMILIES = [
     ("DH", r"^dh\b|diffie"),
     ("MD5", r"md5"),
     ("SHA224", r"sha-?224|sha512/224|sha3-224"),
-    ("SHA3", r"sha3[-_]?(224|256|384|512)\b|keccak"),
+    ("SHA3", r"sha-?3([-_]?(224|256|384|512))?\b|keccak"),
     ("SHA1", r"sha-?1(\b|with)"),
     ("SHA2", r"sha-?(2|256|384|512)"),
     ("3DES", r"3des|des3|tripledes|desede|des-?ede|tdea"),

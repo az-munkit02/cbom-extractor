@@ -17,7 +17,7 @@ assert not leak, (f"policy text in cbom-scan.py: {sorted(set(leak))}. Fix: move 
 cases = {"sha256": "SHA2", "SHA-1": "SHA1", "sha1WithRSAEncryption": "RSA", "ecPublicKey": "ECDSA", "ES256": "ECDSA",
          "RS256": "RSA", "PS512": "RSA", "HS256": "HMAC", "ecdsa-with-SHA384": "ECDSA", "ed25519": "EDDSA", "x25519": "ECDH",
          "dsa": "DSA", "mldsa44": "ML-DSA", "ML-KEM-768": "ML-KEM", "SLH-DSA-SHA2-128s": "SLH-DSA", "password_hash": "BCRYPT",
-         "AES128-GCM": "AES", "aes/ecb/pkcs5padding": "AES", "DESede": "3DES", "des": "DES", "md5": "MD5", "sha3-256": "SHA3", "SHA384": "SHA2", "sha3_512": "SHA3",
+         "AES128-GCM": "AES", "aes/ecb/pkcs5padding": "AES", "DESede": "3DES", "des": "DES", "md5": "MD5", "sha3-256": "SHA3", "SHA384": "SHA2", "sha3_512": "SHA3", "SHA3": "SHA3", "sha-3": "SHA3", "sha3-224": "SHA224", "RC4Drop": "RC4", "HKDF": "HKDF", "HKDF-sha256": "HKDF", "sha384": "SHA2", "sha3withrsa": "RSA", "EC-P-256": "ECDSA",
          "SHA-224": "SHA224", "hmacsha1": "HMAC", "EC-256 private-key": "ECDSA", "argon2id": "ARGON2"}
 # Cloud KMS enum spellings (AWS, GCP, Azure Go SDK, Vault transit).
 cases |= {"EccNistP256": "ECDSA", "ECC_SECG_P256K1": "ECDSA", "ECC_NIST_EDWARDS25519": "EDDSA", "RsassaPssSha256": "RSA",
@@ -45,7 +45,7 @@ cs.POLICY_DATE = "2026-12-16"
 bad = {k: (cs.family_of(k), v) for k, v in cases.items() if cs.family_of(k) != v}
 assert not bad, bad
 UNCLASSIFIED = {"XSalsa20-Poly1305", "Salsa20", "Poly1305", "tea", "OFB", "BN256", "MD4", "RIPEMD160", "SHAKE256",
-                "BLAKE2b", "BLAKE2b-256", "BLAKE2s", "BLAKE2s-256", "BLAKE3", "HKDF",
+                "BLAKE2b", "BLAKE2b-256", "BLAKE2s", "BLAKE2s-256", "BLAKE3", "Rabbit",
                 "Blake2b512", "falcon512"}
 rule_tests = [t for t in (Path(__file__).parents[1] / "rules/crypto-asset").rglob("detect-*.*") if t.suffix != ".yaml"]
 messages = {m.strip() for t in rule_tests for line in t.read_text().splitlines()
@@ -110,7 +110,7 @@ print("ok gate")
 cov_spec = importlib.util.spec_from_file_location("cov", Path(__file__).with_name("cipherscope-coverage.py"))
 cov = importlib.util.module_from_spec(cov_spec)
 cov_spec.loader.exec_module(cov)
-CIPHERSCOPE_COVERED_MIN = 155
+CIPHERSCOPE_COVERED_MIN = 249
 covered = sum(bool(r["covered_by"]) for r in cov.coverage(cov.RULES / "third_party/cipherscope-patterns.toml"))
 assert covered >= CIPHERSCOPE_COVERED_MIN, (f"rule tests prove {covered} cipherscope entries, fewer than {CIPHERSCOPE_COVERED_MIN}. "
                                             "Fix: restore the rule test that proved the lost entry (cipherscope-coverage.py -o lists them)")
