@@ -104,10 +104,12 @@
   - regression (output/rule-tests-2026-12-16/regress and regress-real): 24 targets, 0 findings lost, 0 added: the fixed cases do not occur in these repos
   - old per-language fixtures (fixtures/c, cpp, go, python, kms) and target/*-fixture removed: the rule tests replace them. fixtures/corpus stays (cross-scanner coverage)
 - [ ] Strength gaps (strength set in code, not in the message): Go aes.NewCipher key length; AES key size in C (mbedtls/wolfSSL/AES_set_encrypt_key bits), C++ Crypto++ key length, pyca AESGCM.generate_key(bit_length=256); PBKDF2 iterations, scrypt N, Argon2 memory, bcrypt cost (all languages; no POLICY row yet either); blake2b.New(64); HMAC hash in C (HMAC(EVP_sha256())) and Qt; Java KeyPairGenerator.initialize(size) and KeyGenerator.init(size); Node generateKeyPair modulusLength/namedCurve; PHP password_hash algorithm constant (PASSWORD_ARGON2ID still reads as bcrypt); Rust bcrypt::hash cost, scrypt::Params, pbkdf2 rounds, Argon2 Params (same KDF gap)
-- [ ] file-scan with LibreSSL (/usr/bin/openssl on macOS) cannot read Ed25519 PEM keys and drops the algorithm with no warning (sigstore, 2026-12-17). Fix: record the openssl version in run.log, or stop when it is LibreSSL
+- [x] (no longer needed: file-scan removed 2026-12-17) file-scan with LibreSSL (/usr/bin/openssl on macOS) cannot read Ed25519 PEM keys and drops the algorithm with no warning (sigstore, 2026-12-17). Fix: record the openssl version in run.log, or stop when it is LibreSSL
 - [ ] UNCLASSIFIED families (check-cbom-scan.py): SHAKE256 should be SHA3 (HKDF got its own family on 2026-12-17, not assessed until policy.json has a row); decide for Salsa20, XSalsa20, Poly1305, BLAKE2/3, MD4, RIPEMD160, TEA, BN256, Falcon (FN-DSA)
 - [x] End to end rule check (2026-12-17): check-cbom-scan.py runs cbom-scan.py on scanner/rules/crypto-asset and asserts that every ruleid test line (579) gives a CBOM asset. Mutants caught: Kotlin HMAC rule back to positional args (2 lines), opengrep not on PATH (579 lines)
 - [x] opengrep version (2026-12-17): the JS, Swift and Kotlin rules pass check-rules.py and check-cbom-scan.py on v2.1.0. Both checks now fail when the local opengrep is not the CI or image version. 21 targets on v2.1.0: 0 findings lost, 16 true findings added in files that 1.11.5 could not parse, 0 status changes (output/opengrep-2.1.0-2026-12-17/compare.json)
+- [x] file-scan removed (2026-12-17, user decision): on 21 targets the regression lost its 162 rows and nothing else (0 other rows lost, 0 added, 0 status changes; output/no-file-scan-2026-12-17). Its 105 rows with a family that no other scanner gave were all test or fake keys (bitwarden util/RustSdk TEST_FAKE_RSA_KEY_*, outline *.test.ts); its one disallowed row was in caddy leafpemloader_test.go. Ground truth: juice-shop 4/7 -> 3/7 (lib/insecurity.ts hard-coded RSA-1024 JWT key), webgoat 22/22, dvwa 24/25. Hard-coded private keys are left to the secret scanner
+- [ ] Dockerfile still installs openssl; only file-scan used it. Remove it with cipherscope at the next full image rebuild (changing the apt layer downloads opengrep and cipherscope again)
 - [x] Docker path (2026-12-17): image rebuilt with the new rules (opengrep 2.1.0 inside); go-view gives the same opengrep findings as the local run, in 3.4 s
 - [ ] ~/.local/bin/opengrep is still 1.11.5; v2.1.0 is only in the session scratchpad. Install v2.1.0 there (ask first: other projects may use that binary)
 - [ ] Real code proof: 100 of 309 rule ids hit real code in the 21 targets (2026-12-17); the other ids have only test proof
@@ -191,7 +193,7 @@ Results: output/tool-compare.json (scores), output/tool-compare-summary.json (ti
 - [x] network layer (local TLS server): cbom-lens ports correct and full; pqcscan only says PQC yes/no
 - [x] gotchas: cdxgen writes .chen/ into the scanned folder (removed); cdxgen webgoat timeout 900 s, authentik 691 s; cbomkit needs 5.8+ GiB on authentik
 - [ ] decide: port cbomkit C# patterns into opengrep rules
-- [ ] decide: scan standalone key/cert files (.pem .crt .key .pub .p12) outside tests (changes the code-only scope)
+- [x] decided 2026-12-17: no. file-scan is removed; key and certificate files in a repo are a job for the secret scanner (or theia, if an image input comes later)
 - [ ] later: optional image input (theia, filter OS CA store) and endpoint input (cbom-lens ports; check nmap licence)
 
 ## Random repo test (started 2026-12-10)

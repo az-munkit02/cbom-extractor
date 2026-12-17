@@ -13,11 +13,6 @@ from pathlib import Path
 SKIP_DIRS = {".git", "node_modules"}
 # ponytail: test dirs by name; "it" (Maven src/it) also hits an Italian locale dir, harmless for crypto.
 TEST_DIRS = {"test", "tests", "__tests__", "spec", "it"}
-# Scope: source code only. Docs, configs and standalone key files are out (decided 2026-12-08).
-CODE_EXTS = {".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".java", ".kt", ".kts", ".scala", ".go", ".rs",
-             ".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".cs", ".php", ".rb", ".swift", ".dart", ".sh", ".bash"}
-PEM_RE = re.compile(r"-----BEGIN ([A-Z0-9 ]+)-----")
-MAX_FILE_BYTES = 1_000_000
 FOUND_BY = "cbom-extractor:found_by"
 EXECUTED_BY = "cbom-extractor:executed_by"
 RULES = os.environ.get("CBOM_RULES", "/opt/cbom/rules/crypto-asset")
@@ -141,94 +136,6 @@ def cipherscope_leg(repo, legs):
         "properties": [{"name": FOUND_BY, "value": "cipherscope"}],
     } for key, (name, size, occ) in groups.items()]
 
-def openssl_text(pem, label):
-    if "CERTIFICATE" in label:
-        cmd = ["openssl", "x509", "-noout", "-text"]
-    elif "PUBLIC" in label:
-        cmd = ["openssl", "pkey", "-pubin", "-noout", "-text"]
-    else:
-        cmd = ["openssl", "pkey", "-noout", "-text", "-passin", "pass:"]
-    r = subprocess.run(cmd, input=pem, capture_output=True, text=True)
-    return r.stdout if r.returncode == 0 else ""
-
-def pem_block(text, start, label):
-    end = text.find(f"-----END {label}-----", start)
-    if end < 0:
-        return ""
-    lo, hi = text.rfind("\n", 0, start) + 1, text.find("\n", end)
-    pieces = []
-    for raw in text[lo:hi if hi >= 0 else len(text)].splitlines():
-        # String literals in code: keep only what is inside quotes. Never strip "+": base64 uses it.
-        pieces.append("".join(re.findall(r"[\"'`]([^\"'`]*)[\"'`]", raw)) or raw)
-    lines = []
-    for line in "\n".join(pieces).replace("\\n", "\n").splitlines():
-        header = re.search(r"-----(BEGIN|END) [A-Z0-9 ]+-----", line)
-        line = header.group(0) if header else line.strip().strip("\"'`")
-        if line:
-            lines.append(line)
-    return "\n".join(lines) + "\n"
-
-def key_algorithm(label, text):
-    for name in ("RSA", "EC", "DSA", "OPENSSH", "PGP"):
-        if label.startswith(name + " "):
-            return name
-    if "modulus" in text.lower() or "rsaEncryption" in text:
-        return "RSA"
-    if "ASN1 OID" in text or "id-ecPublicKey" in text:
-        return "EC"
-    for name in ("ED25519", "ED448", "X25519", "X448"):
-        if name in text.upper():
-            return name
-    return None
-
-def key_component(rel, line, label, text):
-    size = re.search(r"Public-Key: \((\d+) bit|Private-Key: \((\d+) bit", text)
-    size = int(next(g for g in size.groups() if g)) if size else None
-    algorithm = key_algorithm(label, text)
-    props = {"format": "PEM"}
-    if "CERTIFICATE" in label:
-        asset_type = "certificate"
-        sig = re.search(r"Signature Algorithm: (\S+)", text)
-        name = f"X.509 certificate ({sig.group(1)})" if sig else "X.509 certificate"
-        props = {"certificateFormat": "X.509"}
-        for field, key in (("Subject:", "subjectName"), ("Issuer:", "issuerName"), ("Not After :", "notValidAfter")):
-            m = re.search(re.escape(field) + r"\s*(.+)", text)
-            if m:
-                props[key] = m.group(1).strip()
-        crypto = {"assetType": asset_type, "certificateProperties": props}
-    else:
-        kind = ("private-key" if "PRIVATE" in label else "public-key" if "PUBLIC" in label
-                else "signature" if "SIGNATURE" in label else "unknown")
-        name = " ".join(x for x in (f"{algorithm}-{size}" if algorithm and size else algorithm, kind) if x)
-        props.update({"type": kind, **({"size": size} if size else {})})
-        crypto = {"assetType": "related-crypto-material", "relatedCryptoMaterialProperties": props}
-    return {
-        "type": "cryptographic-asset",
-        "bom-ref": f"file-scan:{rel}:{line}",
-        "name": name,
-        "cryptoProperties": crypto,
-        "evidence": {"occurrences": [{"location": rel, "line": line}]},
-        "properties": [{"name": FOUND_BY, "value": "file-scan"}],
-    }
-
-def walk(repo):
-    for p in repo.rglob("*"):
-        if p.is_file() and p.suffix.lower() in CODE_EXTS and not (SKIP_DIRS | TEST_DIRS).intersection(p.relative_to(repo).parts) and p.stat().st_size <= MAX_FILE_BYTES:
-            yield p
-
-def file_scan_leg(repo):
-    comps = []
-    for path in walk(repo):
-        rel = str(path.relative_to(repo))
-        data = path.read_bytes()
-        if b"-----BEGIN" in data:
-            text = data.decode("utf-8", "ignore")
-            for m in PEM_RE.finditer(text):
-                line = text.count("\n", 0, m.start()) + 1
-                details = openssl_text(pem_block(text, m.start(), m.group(1)), m.group(1))
-                comps.append(key_component(rel, line, m.group(1), details))
-    return comps
-
 # Order matters: first match wins (ecdsa before dsa, sha256withrsa -> RSA, ml-dsa before dsa,
 # rsa before ecdsa so rsa-oaep-256 is not read as curve p-256, password hashes before HMAC and SHA
 # so pbkdf2-hmac-sha256 is PBKDF2).
@@ -317,7 +224,7 @@ def flat_asset(c):
     alg = cp.get("algorithmProperties", {})
     occ = c.get("evidence", {}).get("occurrences", [])
     psi = str(alg.get("parameterSetIdentifier") or "")
-    size = cp.get("relatedCryptoMaterialProperties", {}).get("size") or (int(psi) if psi.isdigit() else None)
+    size = int(psi) if psi.isdigit() else None
     family = alg.get("algorithmFamily") or family_of(c.get("name"))
     m = family == "RSA" and not size and re.search(r"rsa[\w-]*?(?<!\d)(1024|2048|3072|4096|8192)(?!\d)", (c.get("name") or "").lower())
     size = int(m.group(1)) if m else size
@@ -372,8 +279,7 @@ def main():
     legs = out / "legs"
     legs.mkdir(parents=True, exist_ok=True)
 
-    components = opengrep_leg(repo, legs) + cipherscope_leg(repo, legs) + file_scan_leg(repo)
-    status["file-scan"] = "ok"
+    components = opengrep_leg(repo, legs) + cipherscope_leg(repo, legs)
 
     bom = merge(components, repo.name)
     (out / "cbom.cdx.json").write_text(json.dumps(bom, indent=2))

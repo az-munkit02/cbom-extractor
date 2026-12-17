@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-check for cbom-scan.py: family mapping, NIST status, embedded PEM parse. Run: python3 scanner/src/check-cbom-scan.py"""
+"""Self-check for cbom-scan.py: family mapping, NIST status, rule tests end to end. Run: python3 scanner/src/check-cbom-scan.py"""
 import importlib.util
 import json
 import os
@@ -95,16 +95,6 @@ results = [{"check_id": "x.django-make-password", "path": "a/views.py", "extra":
            {"check_id": "x.django-password-hashers", "path": "a/settings/base.py", "extra": {"message": "my.app.CustomHasher"}}]
 cs.django_hashers(results)
 assert [r["extra"]["message"] for r in results] == ["CustomHasher"] * 3, results
-# Three ways code embeds a PEM; 10 random keys so base64 lines that start or end with "+" get tested.
-for _ in range(10):
-    key = subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:1024"],
-                         capture_output=True, text=True).stdout.strip()
-    rows = key.splitlines()
-    for code in ("KEY = (\n" + "".join(f'    "{l}\\n"\n' for l in rows) + ")\n",
-                 "const k = '" + "\\n".join(rows) + "';\n",
-                 "k := `" + "\n".join(rows) + "`\n"):
-        pem = cs.pem_block(code, code.index("-----BEGIN"), "PRIVATE KEY")
-        assert "Private-Key: (1024 bit" in cs.openssl_text(pem, "PRIVATE KEY"), code
 print("ok")
 cs.RULES = str(Path(__file__).parents[1] / "rules/crypto-asset")
 with tempfile.TemporaryDirectory() as tmp:
