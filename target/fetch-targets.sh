@@ -46,3 +46,7 @@ fetch kanidm https://github.com/kanidm/kanidm.git b189bcf9a40a5a76a338b23b9a9f47
 fetch keepassium https://github.com/keepassium/KeePassium.git ffd930d6836fe449b0a9569e12f9eaccbd7db8bf
 fetch keepassdx https://github.com/Kunzisoft/KeePassDX.git 0d061d3c393ee4f67d32e36b0ca7fb219a3f725a
 fetch roundcube https://github.com/roundcube/roundcubemail.git f32452c55f224876357f76abd1a1c8c446003919
+
+# Real apps that use crypto-js, to check the JavaScript rules on real code (2026-12-17). Answer key: output/crypto-js-targets-2026-12-17/expected.json
+fetch buster https://github.com/dessant/buster.git b445e435f2c9c95d7c8c680d647c97a2dde8aa05
+fetch go-view https://github.com/dromara/go-view.git 7d88704d9c18fa8c11459fbf7a8b2fca5c4baea8
