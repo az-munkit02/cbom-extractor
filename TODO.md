@@ -108,6 +108,7 @@
 - [ ] UNCLASSIFIED families (check-cbom-scan.py): SHAKE256 should be SHA3 (HKDF got its own family on 2026-12-17, not assessed until policy.json has a row); decide for Salsa20, XSalsa20, Poly1305, BLAKE2/3, MD4, RIPEMD160, TEA, BN256, Falcon (FN-DSA)
 - [x] End to end rule check (2026-12-17): check-cbom-scan.py runs cbom-scan.py on scanner/rules/crypto-asset and asserts that every ruleid test line (579) gives a CBOM asset. Mutants caught: Kotlin HMAC rule back to positional args (2 lines), opengrep not on PATH (579 lines)
 - [x] opengrep version (2026-12-17): the JS, Swift and Kotlin rules pass check-rules.py and check-cbom-scan.py on v2.1.0. Both checks now fail when the local opengrep is not the CI or image version. 21 targets on v2.1.0: 0 findings lost, 16 true findings added in files that 1.11.5 could not parse, 0 status changes (output/opengrep-2.1.0-2026-12-17/compare.json)
+- [x] Docker path (2026-12-17): image rebuilt with the new rules (opengrep 2.1.0 inside); go-view gives the same opengrep findings as the local run, in 3.4 s
 - [ ] ~/.local/bin/opengrep is still 1.11.5; v2.1.0 is only in the session scratchpad. Install v2.1.0 there (ask first: other projects may use that binary)
 - [ ] Real code proof: 100 of 309 rule ids hit real code in the 21 targets (2026-12-17); the other ids have only test proof
 - [ ] TEST_DIRS (cbom-scan.py) does not know Kotlin and Android test source sets: commonTest, jvmTest, iosTest, androidTest, androidUnitTest. halcyon: 9 PBKDF2 findings from src/commonTest (2026-12-17). Changing it drops findings in other targets, so run regress.py and read the lost list
@@ -160,6 +161,7 @@
   - Swift known limits: SecKey key size only when it is a number in the same dictionary literal; app-defined classes (KeePassium Argon2idKDF, Twofish wrapper) are not matched
   - Candidate, not checked: CryptoKit ML-KEM and ML-DSA types (iOS 26). Read the Apple docs before a rule
   - Same line can give two assets of one family (EC and EC-P-256, AES and AES-ECB, rsa and rsa-3072). Decide: keep both, or drop the less specific one in cbom-scan.py
+  - Worse when the two scanners disagree on status (2026-12-17, Docker image with the new rules): go-view src/utils/crypto.ts:14 and :29 give AES-ECB deprecated (opengrep) and AES acceptable (cipherscope). Removing cipherscope from the image ends this case
   - 2026-12-17 Kotlin done: 22/22, total 367/1122. New Krypto rules (korlibs crypto, read from korlibs-crypto source); JCA and BouncyCastle in Kotlin are found by the existing literal and Java rules, now with .kt tests. halcyon 32 of 32 after a named-argument fix (key = x), cipherscope 0; spotify-web-api-kotlin 1 of 1. Files: output/kotlin-rules-2026-12-17
   - CommonCrypto called from Kotlin/Native (halcyon iosMain SignalCryptoProvider.kt) is not found: share the CommonCrypto rules between Swift, Kotlin and ObjC when ObjC is done
   - Order: then the languages with no rules (ObjC, Erlang, PHP), then tests for the entries the existing rules do not prove
