@@ -41,3 +41,8 @@ fetch age https://github.com/FiloSottile/age.git 27282b6f4feedd127d810e21e119d1c
 fetch rage https://github.com/str4d/rage.git 39ca692d9aa5d1b58cde5ac4786115fbf1a884f6
 fetch atuin https://github.com/atuinsh/atuin.git 2175046fa7b4d12e694bd201c10b614f3e2de741
 fetch kanidm https://github.com/kanidm/kanidm.git b189bcf9a40a5a76a338b23b9a9f47ad0b21c809
+
+# Swift, Kotlin and PHP targets to measure cipherscope where cbom-rules has no language rules (2026-12-17).
+fetch keepassium https://github.com/keepassium/KeePassium.git ffd930d6836fe449b0a9569e12f9eaccbd7db8bf
+fetch keepassdx https://github.com/Kunzisoft/KeePassDX.git 0d061d3c393ee4f67d32e36b0ca7fb219a3f725a
+fetch roundcube https://github.com/roundcube/roundcubemail.git f32452c55f224876357f76abd1a1c8c446003919

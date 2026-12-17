@@ -142,6 +142,12 @@
 - [ ] Monthly policy job (GitHub Actions cron in cbom-rules): fetch each source URL, compare sha256 and CSRC stage (draft, final, withdrawn); on change open an issue, never edit policy.json. Treat an unreachable site (CSRC gave 503 on 2026-12-16) as a warning, not a change
 - [x] Regression script in the repo (2026-12-16): scanner/src/regress.py (was rust-regress.sh + diff-runs.py in a temp folder). Targets from target/*/src, refuses a non-empty output folder, exits 1 on a lost finding
   - cbom-scan.py: opengrep gets --no-git-ignore (the image has no git, so a local run now matches it; before, only a local wrapper added it); a missing tool gives status "not installed" instead of a crash
+- [ ] Decide on cipherscope (measured 2026-12-17, output/cipherscope-alone-2026-12-17 and output/cipherscope-langs-2026-12-17, compare.json in each)
+  - 21 old targets, app code: 324 of 389 cipherscope algorithm rows are on an opengrep line; about 10 real extra (keepassxc Twofish/Salsa20/ChaCha20 wrapper, authentik hashes.SHA256() argument, mastodon createHash(ALGORITHM), inner hash of HMAC(SHA-256)); the rest are import lines, error strings, #define; corpus rust/main.rs:17 called Ed25519 (expected ECDSA)
+  - Swift (KeePassium): opengrep 0 Swift findings, cipherscope 10, all real (CryptoKit SHA256, P256, Curve25519, Insecure.SHA1, kSecAttrKeyTypeRSA). cipherscope misses CommonCrypto calls (CC_SHA256, CCHmac kCCHmacAlgSHA1/256/512, kSecAttrKeyTypeEC). opengrep parses Swift: CC_SHA256(...) and CCHmacAlgorithm($A) match
+  - Kotlin (KeePassDX): opengrep 48 .kt locations, cipherscope 0 algorithm rows. PHP (Roundcube): cipherscope 10 algorithm rows, all on an opengrep line
+  - Libraries: 20 distinct in app code; weak evidence for some ("PHP Std" and "OpenSSL (PHP)" on the `<?php` line, GLib from a docs example)
+  - Not measured: ObjC, Erlang (no target)
 - [ ] ES256/ES384/ES512 give no strength (ECDSA P-256/384/521)
   - no third-party machine-readable list gives status + dates per algo. CycloneDX registry = names only; CBOMkit rego = quantum-safe yes/no only; Mozilla JSON + ciphersuite.info = TLS suites only
   - bodies disagree: ETSI TS 119 312 v2.1.1 (2026-06) Table 6 ends RSA 1900-2999 bits on 2026-12-31 (ECCG ACM v2.0); NIST IR 8547 allows RSA-2048 to 2030
