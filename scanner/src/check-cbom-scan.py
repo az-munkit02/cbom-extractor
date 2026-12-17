@@ -106,3 +106,13 @@ with tempfile.TemporaryDirectory() as tmp:
     check = cs.crypto_import_check(tmp)
     assert (check("a.py"), check("b.py"), check("c.sh")) == (True, False, True)
 print("ok gate")
+
+cov_spec = importlib.util.spec_from_file_location("cov", Path(__file__).with_name("cipherscope-coverage.py"))
+cov = importlib.util.module_from_spec(cov_spec)
+cov_spec.loader.exec_module(cov)
+CIPHERSCOPE_COVERED_MIN = 155
+covered = sum(bool(r["covered_by"]) for r in cov.coverage(cov.RULES / "third_party/cipherscope-patterns.toml"))
+assert covered >= CIPHERSCOPE_COVERED_MIN, (f"rule tests prove {covered} cipherscope entries, fewer than {CIPHERSCOPE_COVERED_MIN}. "
+                                            "Fix: restore the rule test that proved the lost entry (cipherscope-coverage.py -o lists them)")
+assert covered == CIPHERSCOPE_COVERED_MIN, f"rule tests now prove {covered} cipherscope entries. Fix: raise CIPHERSCOPE_COVERED_MIN to {covered}"
+print("ok cipherscope coverage", covered)
