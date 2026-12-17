@@ -115,6 +115,9 @@ with tempfile.TemporaryDirectory() as tmp:
     check = cs.crypto_import_check(tmp)
     assert (check("a.py"), check("b.py"), check("c.sh")) == (True, False, True)
 print("ok gate")
+image = re.search(r"ARG OPENGREP_VERSION=v(\S+)", Path(__file__).parents[1].joinpath("Dockerfile").read_text()).group(1)
+local = subprocess.run(["opengrep", "--version"], capture_output=True, text=True).stdout.strip()
+assert local == image, f"opengrep on PATH is {local}, the image uses {image}. Fix: put opengrep {image} first on PATH, so this check proves what the image runs"
 with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([sys.executable, "-I", "-B", str(Path(__file__).with_name("cbom-scan.py")), "--repo", cs.RULES, "-o", tmp],
                    check=True, capture_output=True)
