@@ -46,8 +46,7 @@ docker build --platform linux/amd64 -t cbom-extractor scanner
 - The build needs internet. It downloads Debian packages, opengrep v2.1.0 and cipherscope v0.3.0 from GitHub, and checks their sha256.
 - Always use `--platform linux/amd64`. cipherscope has a linux x86_64 release only. On an ARM machine (for example Apple Silicon), Docker runs the image with emulation. This is slower but it works.
 - The image is about 410 MB.
-- The image holds no rules. The scan reads them from `scanner/rules`, which step 4 mounts. A change to the rules needs no new build.
-- Build one time. Build again only after `git pull` changes `scanner/Dockerfile` or `scanner/src/cbom-scan.py`.
+- Build one time. Build again only after `git pull`.
 
 ## 4. Run the scan
 
@@ -55,14 +54,12 @@ docker build --platform linux/amd64 -t cbom-extractor scanner
 mkdir -p "OUT_DIR"
 docker run --rm --platform linux/amd64 --network none \
   --user "$(id -u):$(id -g)" \
-  -v "$(pwd)/scanner/rules":/opt/cbom/rules:ro \
   -v "TARGET_REPO":/src:ro \
   -v "OUT_DIR":/out \
   cbom-extractor
 ```
 
-- Run it from the root of this repo: `$(pwd)/scanner/rules` is the rules folder. The scan uses the rules of this clone, so `git pull` with `git submodule update` gives new rules at the next scan.
-- `:ro` mounts the repo and the rules read only. The scan never changes them.
+- `:ro` mounts the repo read only. The scan never changes the user's repo.
 - `--network none`: the scan needs no network. Keep this flag.
 - `--user` makes the result files belong to the user.
 - For a date other than today, add `--policy-date YYYY-MM-DD` at the end of the command.
@@ -132,7 +129,7 @@ for a in d["assets"]:
 | Error | Cause | Fix |
 |---|---|---|
 | `cipherscope has no linux-arm64 release` during build | `--platform linux/amd64` is missing | Add `--platform linux/amd64` to `docker build` and `docker run`. |
-| `No rules at /opt/cbom/rules` during the scan | The rules mount is missing, or `scanner/rules` is empty | Add `-v "$(pwd)/scanner/rules":/opt/cbom/rules:ro` and run from the repo root. If `scanner/rules` is empty, run `git submodule update --init --recursive`. No new build is needed. |
+| `FileNotFoundError: ... policy.json` during the scan | The image was built with an empty rules submodule | Run `git submodule update --init --recursive`, then build again. |
 | `Permission denied` on `/out` | Docker cannot write to `OUT_DIR` | Make sure `OUT_DIR` exists and the user can write to it. Keep `--user "$(id -u):$(id -g)"`. |
 | `timeout after 900s` in `legs` | The repo is very large | Add `-e CBOM_LEG_TIMEOUT_S=1800` and run again. |
 | A path error on macOS or Windows | Docker Desktop does not share that folder | Add the folder in Docker Desktop, Settings, Resources, File sharing. |
