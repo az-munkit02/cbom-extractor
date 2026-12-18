@@ -4,6 +4,10 @@ You are a code agent. A user wants to scan one source code repo with this tool. 
 
 The tool reads source code and writes a CBOM (Cryptography Bill of Materials): each crypto algorithm that the code uses, the file and line, and a status from NIST data (for example `acceptable`, `deprecated`, `disallowed`, `quantum-vulnerable`).
 
+Run all commands from the root of this repo (the folder that holds this file).
+
+The rules are in a git submodule. The best way to get this repo is `git clone --recurse-submodules https://github.com/az-munkit02/cbom-extractor.git`. If the user cloned without `--recurse-submodules`, step 2 fixes it.
+
 ## 1. Ask the user two questions
 
 Ask both questions before you build or run anything. Do not guess the answers.
@@ -31,9 +35,7 @@ test -f scanner/rules/policy.json && echo "rules ok"
 ```
 
 - `docker info` fails: Docker is not installed or not running. Ask the user to start Docker.
-- `rules ok` is missing: the rules submodule is empty. Run `git submodule update --init --recursive`, then check again.
-
-Run all commands from the root of this repo (the folder that holds this file).
+- `rules ok` is missing: the rules submodule is empty. Run `git submodule update --init --recursive` (this needs access to github.com), then check again.
 
 ## 3. Build the image
 
@@ -63,10 +65,10 @@ docker run --rm --platform linux/amd64 --network none \
 - For a date other than today, add `--policy-date YYYY-MM-DD` at the end of the command.
 - Each scanner stops after 900 seconds. For a very large repo, add `-e CBOM_LEG_TIMEOUT_S=1800` before `cbom-extractor`.
 
-The last line of the output is one JSON line, for example:
+The last line of the output is one JSON line. The shape is like this (the numbers here are examples, not a real result):
 
 ```json
-{"legs": {"opengrep": "ok", "cipherscope": "ok"}, "summary": {"algorithm": 8}, "status": {"disallowed": 2, "acceptable": 4, "quantum-vulnerable": 1, "deprecated": 1}, "found_by": {"opengrep": 6, "cipherscope": 2}}
+{"legs": {"opengrep": "ok", "cipherscope": "ok"}, "summary": {"algorithm": 0}, "status": {"acceptable": 0, "quantum-vulnerable": 0}, "found_by": {"opengrep": 0, "cipherscope": 0}}
 ```
 
 Each value in `legs` must be `ok`. If one is not `ok`, show the user the log file `OUT_DIR/legs/<name>.log` and the value (for example `timeout after 900s`).
@@ -79,17 +81,24 @@ Read `OUT_DIR/cbom-result.json` and tell the user:
 2. The number of assets for each status.
 3. Each asset with status `disallowed` or `deprecated`: its name, status, note and locations (file:line).
 4. The number of `quantum-vulnerable` assets, and that they become `deprecated` from 2031-01-01 and `disallowed` from 2036-01-01 under the current policy.
+5. Each asset where `size` is `null` and the `note` names a key size (for example `key < 2048 bits disallowed now`): tell the user that the tool did not check the key size, so the real status can be worse than the one shown.
+6. Each asset with `unconfirmed_locations`: tell the user that these lines need a manual check (see "Output files").
 
 This command prints the same summary if Python 3 is on the machine:
 
 ```bash
 python3 -c '
-import json, sys
+import json, re, sys
 d = json.load(open(sys.argv[1]))
 print("status:", d["status"])
 for a in d["assets"]:
-    if a["status"] in ("disallowed", "deprecated"):
-        print(a["status"], "|", a["name"], "|", a["note"], "|", ", ".join(a["locations"][:5]))
+    loc = ", ".join(a["locations"][:5])
+    if a["status"] in ("disallowed", "deprecated", "quantum-vulnerable"):
+        print(a["status"], "|", a["name"], "|", a["note"], "|", loc)
+    if a["size"] is None and re.search(r"\d+ bits", a["note"] or ""):
+        print("key size not checked |", a["name"], "|", a["note"], "|", loc)
+    if a["unconfirmed_locations"]:
+        print("manual check |", a["name"], "|", ", ".join(a["unconfirmed_locations"][:5]))
 ' "OUT_DIR/cbom-result.json"
 ```
 
@@ -101,11 +110,11 @@ for a in d["assets"]:
 | `cbom.cdx.json` | The same findings as a CycloneDX 1.7 CBOM for other tools. It has no status and no NIST data. |
 | `legs/` | Raw output and log of each scanner (opengrep, cipherscope). Use it to find the cause of an error. |
 
-`unconfirmed_locations` in an asset lists lines where only an algorithm name was found in a file that imports no known crypto library. Tell the user that these lines need a manual check.
+`unconfirmed_locations` in an asset lists lines where only an algorithm name was found in a file that imports no known crypto library. Tell the user that these lines need a manual check. `name_only_assets` at the top of `cbom-result.json` is the number of assets where all locations are of this type.
 
 ## Rules for you, the agent
 
-- Do not change the user's repo. Do not change files in this repo.
+- Do not change the user's repo. Do not change files in this repo. The one exception is `git submodule update` in step 2.
 - Do not upload, send or commit the results. A CBOM shows where weak crypto is, so treat it like a security scan result.
 - Do not remove `--network none` or `:ro`.
 - If a step fails and the fix is not in this file, stop and show the user the error. Do not try other images or tools.
