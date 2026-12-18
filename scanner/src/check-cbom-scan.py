@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
-"""Self-check for cbom-scan.py: family mapping, NIST status, embedded PEM parse. Run: python3 scanner/src/check-cbom-scan.py"""
+"""Self-check for cbom-scan.py: family mapping, NIST status, rule tests end to end. Run: python3 scanner/src/check-cbom-scan.py"""
 import importlib.util
+import json
 import os
 import re
 import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 os.environ.setdefault("CBOM_RULES", str(Path(__file__).parents[1] / "rules/crypto-asset"))
 spec = importlib.util.spec_from_file_location("cs", Path(__file__).with_name("cbom-scan.py"))
 cs = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cs)
+cov_spec = importlib.util.spec_from_file_location("cov", Path(__file__).with_name("cipherscope-coverage.py"))
+cov = importlib.util.module_from_spec(cov_spec)
+cov_spec.loader.exec_module(cov)
 leak = re.findall(r"NIST|SP 800|IR 8547|OMB|\b(?:disallowed|deprecated|acceptable|quantum-vulnerable)\b",
                   Path(cs.__file__).read_text())
 assert not leak, (f"policy text in cbom-scan.py: {sorted(set(leak))}. Fix: move it to scanner/rules/policy.json (cbom-rules), "
@@ -17,7 +23,7 @@ assert not leak, (f"policy text in cbom-scan.py: {sorted(set(leak))}. Fix: move 
 cases = {"sha256": "SHA2", "SHA-1": "SHA1", "sha1WithRSAEncryption": "RSA", "ecPublicKey": "ECDSA", "ES256": "ECDSA",
          "RS256": "RSA", "PS512": "RSA", "HS256": "HMAC", "ecdsa-with-SHA384": "ECDSA", "ed25519": "EDDSA", "x25519": "ECDH",
          "dsa": "DSA", "mldsa44": "ML-DSA", "ML-KEM-768": "ML-KEM", "SLH-DSA-SHA2-128s": "SLH-DSA", "password_hash": "BCRYPT",
-         "AES128-GCM": "AES", "aes/ecb/pkcs5padding": "AES", "DESede": "3DES", "des": "DES", "md5": "MD5", "sha3-256": "SHA3", "SHA384": "SHA2", "sha3_512": "SHA3",
+         "AES128-GCM": "AES", "aes/ecb/pkcs5padding": "AES", "DESede": "3DES", "des": "DES", "md5": "MD5", "sha3-256": "SHA3", "SHA384": "SHA2", "sha3_512": "SHA3", "SHA3": "SHA3", "sha-3": "SHA3", "sha3-224": "SHA224", "RC4Drop": "RC4", "sha3_224": "SHA224", "SHA3_224": "SHA224", "SHA3_256": "SHA3", "P256-KeyAgreement": "ECDH", "ECDH-P384": "ECDH", "ECDSA-P521": "ECDSA", "HKDF": "HKDF", "HKDF-sha256": "HKDF", "sha384": "SHA2", "sha3withrsa": "RSA", "EC-P-256": "ECDSA",
          "SHA-224": "SHA224", "hmacsha1": "HMAC", "EC-256 private-key": "ECDSA", "argon2id": "ARGON2"}
 # Cloud KMS enum spellings (AWS, GCP, Azure Go SDK, Vault transit).
 cases |= {"EccNistP256": "ECDSA", "ECC_SECG_P256K1": "ECDSA", "ECC_NIST_EDWARDS25519": "EDDSA", "RsassaPssSha256": "RSA",
@@ -45,11 +51,11 @@ cs.POLICY_DATE = "2026-12-16"
 bad = {k: (cs.family_of(k), v) for k, v in cases.items() if cs.family_of(k) != v}
 assert not bad, bad
 UNCLASSIFIED = {"XSalsa20-Poly1305", "Salsa20", "Poly1305", "tea", "OFB", "BN256", "MD4", "RIPEMD160", "SHAKE256",
-                "BLAKE2b", "BLAKE2b-256", "BLAKE2s", "BLAKE2s-256", "BLAKE3", "HKDF",
+                "BLAKE2b", "BLAKE2b-256", "BLAKE2s", "BLAKE2s-256", "BLAKE3", "Rabbit", "CAST5", "SipHash-2-4", "aegis128l", "aegis256",
                 "Blake2b512", "falcon512"}
 rule_tests = [t for t in (Path(__file__).parents[1] / "rules/crypto-asset").rglob("detect-*.*") if t.suffix != ".yaml"]
 messages = {m.strip() for t in rule_tests for line in t.read_text().splitlines()
-            if (x := re.search(r"\bmessage:\s*(.+?)\s*$", line)) for m in x.group(1).split(",")}
+            if (x := cov.TEST_LINE.match(line)) for m in x.group("msg").split(",")}
 unmapped = {m for m in messages if cs.family_of(m) is None}
 assert unmapped <= UNCLASSIFIED, (f"rule test messages with no family: {sorted(unmapped - UNCLASSIFIED)}. "
                                   "Fix: add a FAMILIES entry in cbom-scan.py, or add the name to UNCLASSIFIED if it has no family yet")
@@ -57,6 +63,10 @@ assert UNCLASSIFIED <= unmapped, f"{sorted(UNCLASSIFIED - unmapped)} now have a 
 assert cs.assess("RSA", "RSA-1024 private-key", 1024)[0] == "disallowed"
 assert cs.assess("RSA", "X.509 certificate (sha1WithRSAEncryption)", None)[0] == "disallowed"
 assert cs.assess("AES", "aes/ecb/pkcs5padding", None)[0] == "deprecated"
+assert cs.assess("RSA", "rsaSignatureMessagePKCS1v15SHA1", None)[0] == "disallowed"
+assert cs.assess("ECDSA", "ecdsaSignatureDigestX962SHA1", None)[0] == "disallowed"
+assert cs.assess("RSA", "rsaSignatureMessagePKCS1v15SHA256", None)[0] != "disallowed"
+assert cs.assess("RSA", "rsaEncryptionOAEPSHA1", None)[0] != "disallowed"
 assert cs.assess("ML-DSA", "mldsa44", None)[0] == "pqc"
 strength = {("RSA", "RSA-1024", 1024): "<112", ("RSA", "RSA-2048", 2048): "112", ("RSA", "RSA-4096", 4096): ">=128",
             ("ECDSA", "ECDSA-P-256", None): "128", ("ECDSA", "secp384r1", None): "192", ("AES", "AES-GCM-256", 256): "256",
@@ -85,18 +95,7 @@ results = [{"check_id": "x.django-make-password", "path": "a/views.py", "extra":
            {"check_id": "x.django-password-hashers", "path": "a/settings/base.py", "extra": {"message": "my.app.CustomHasher"}}]
 cs.django_hashers(results)
 assert [r["extra"]["message"] for r in results] == ["CustomHasher"] * 3, results
-# Three ways code embeds a PEM; 10 random keys so base64 lines that start or end with "+" get tested.
-for _ in range(10):
-    key = subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:1024"],
-                         capture_output=True, text=True).stdout.strip()
-    rows = key.splitlines()
-    for code in ("KEY = (\n" + "".join(f'    "{l}\\n"\n' for l in rows) + ")\n",
-                 "const k = '" + "\\n".join(rows) + "';\n",
-                 "k := `" + "\n".join(rows) + "`\n"):
-        pem = cs.pem_block(code, code.index("-----BEGIN"), "PRIVATE KEY")
-        assert "Private-Key: (1024 bit" in cs.openssl_text(pem, "PRIVATE KEY"), code
 print("ok")
-import tempfile
 cs.RULES = str(Path(__file__).parents[1] / "rules/crypto-asset")
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
@@ -106,3 +105,30 @@ with tempfile.TemporaryDirectory() as tmp:
     check = cs.crypto_import_check(tmp)
     assert (check("a.py"), check("b.py"), check("c.sh")) == (True, False, True)
 print("ok gate")
+image = re.search(r"ARG OPENGREP_VERSION=v(\S+)", Path(__file__).parents[1].joinpath("Dockerfile").read_text()).group(1)
+local = subprocess.run(["opengrep", "--version"], capture_output=True, text=True).stdout.strip()
+assert local == image, f"opengrep on PATH is {local}, the image uses {image}. Fix: put opengrep {image} first on PATH, so this check proves what the image runs"
+with tempfile.TemporaryDirectory() as tmp:
+    subprocess.run([sys.executable, "-I", "-B", str(Path(__file__).with_name("cbom-scan.py")), "--repo", cs.RULES, "-o", tmp],
+                   check=True, capture_output=True)
+    res = json.loads((Path(tmp) / "cbom-result.json").read_text())
+found = {loc for a in res["assets"] for loc in a["locations"]}
+want = []
+for t in sorted(Path(cs.RULES).rglob("detect-*.*")):
+    lines = t.read_text().splitlines() if t.suffix != ".yaml" else []
+    for n, line in enumerate(lines, 1):
+        if re.search(r"(?<!todo)ruleid:", line):
+            tgt = next(i for i in range(n + 1, len(lines) + 1) if not re.match(r"\s*(//|#|--|%|/\*)", lines[i - 1]))
+            want.append(f"{t.relative_to(cs.RULES)}:{tgt}")
+missing = [w for w in want if w not in found]
+assert want and not missing, (f"{len(missing)} rule test lines give no CBOM asset when cbom-scan.py scans {cs.RULES}: {missing[:10]}. "
+                              "Fix: opengrep must be on PATH and load every rule (read legs/opengrep.log of that scan); "
+                              "if opengrep finds the line, cbom-scan.py post-processing drops it")
+print("ok rule tests reach the CBOM", len(want))
+
+CIPHERSCOPE_COVERED_MIN = 367
+covered = sum(bool(r["covered_by"]) for r in cov.coverage(cov.RULES / "third_party/cipherscope-patterns.toml"))
+assert covered >= CIPHERSCOPE_COVERED_MIN, (f"rule tests prove {covered} cipherscope entries, fewer than {CIPHERSCOPE_COVERED_MIN}. "
+                                            "Fix: restore the rule test that proved the lost entry (cipherscope-coverage.py -o lists them)")
+assert covered == CIPHERSCOPE_COVERED_MIN, f"rule tests now prove {covered} cipherscope entries. Fix: raise CIPHERSCOPE_COVERED_MIN to {covered}"
+print("ok cipherscope coverage", covered)

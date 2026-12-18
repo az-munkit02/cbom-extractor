@@ -41,3 +41,16 @@ fetch age https://github.com/FiloSottile/age.git 27282b6f4feedd127d810e21e119d1c
 fetch rage https://github.com/str4d/rage.git 39ca692d9aa5d1b58cde5ac4786115fbf1a884f6
 fetch atuin https://github.com/atuinsh/atuin.git 2175046fa7b4d12e694bd201c10b614f3e2de741
 fetch kanidm https://github.com/kanidm/kanidm.git b189bcf9a40a5a76a338b23b9a9f47ad0b21c809
+
+# Swift, Kotlin and PHP targets to measure cipherscope where cbom-rules has no language rules (2026-12-17).
+fetch keepassium https://github.com/keepassium/KeePassium.git ffd930d6836fe449b0a9569e12f9eaccbd7db8bf
+fetch keepassdx https://github.com/Kunzisoft/KeePassDX.git 0d061d3c393ee4f67d32e36b0ca7fb219a3f725a
+fetch roundcube https://github.com/roundcube/roundcubemail.git f32452c55f224876357f76abd1a1c8c446003919
+
+# Real apps that use crypto-js, to check the JavaScript rules on real code (2026-12-17). Answer key: output/crypto-js-targets-2026-12-17/expected.json
+fetch buster https://github.com/dessant/buster.git b445e435f2c9c95d7c8c680d647c97a2dde8aa05
+fetch go-view https://github.com/dromara/go-view.git 7d88704d9c18fa8c11459fbf7a8b2fca5c4baea8
+
+# Real Kotlin code that uses korlibs crypto (Krypto), to check the Kotlin rules (2026-12-17). Answer key: output/kotlin-rules-2026-12-17/expected.json
+fetch halcyon https://github.com/tigase/halcyon.git c47b65c0ca7fb426f6db810322e993a8dc9968db
+fetch spotify-web-api-kotlin https://github.com/adamint/spotify-web-api-kotlin.git 7fffec5768e2a7d9fe16029240f39704178dad07
