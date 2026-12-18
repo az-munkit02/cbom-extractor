@@ -25,7 +25,6 @@ RUN set -e; [ "$TARGETARCH" = amd64 ] || { echo "cipherscope has no linux-$TARGE
     tar -xzf $f -C /usr/local/bin cipherscope; rm $f
 
 RUN useradd -m -u 10001 scanner
-COPY rules /opt/cbom/rules
 COPY THIRD_PARTY_NOTICES.md /opt/cbom/
 COPY src/cbom-scan.py /usr/local/bin/cbom-scan
 USER 10001

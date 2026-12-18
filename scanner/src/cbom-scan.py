@@ -19,6 +19,11 @@ DEPENDENCY = "cbom-extractor:dependency"
 ADVISORY = "cbom-extractor:advisory"
 LOCKFILES = ("package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml")
 RULES = os.environ.get("CBOM_RULES", "/opt/cbom/rules/crypto-asset")
+if not (Path(RULES).parent / "policy.json").is_file():
+    raise SystemExit(f"No rules at {Path(RULES).parent}: policy.json is missing. The image holds no rules. "
+                     "Fix: add -v /full/path/to/cbom-extractor/scanner/rules:/opt/cbom/rules:ro to docker run. "
+                     "If that folder is empty, run git submodule update --init --recursive first. "
+                     "For a run outside Docker, set CBOM_RULES to scanner/rules/crypto-asset.")
 LEG_TIMEOUT_S = int(os.environ.get("CBOM_LEG_TIMEOUT_S", "900"))
 NAME_ONLY = "name only: the file imports no known crypto library, so code may not use this algorithm"
 PRIMITIVES = [

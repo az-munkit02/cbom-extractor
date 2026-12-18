@@ -105,6 +105,14 @@ with tempfile.TemporaryDirectory() as tmp:
     check = cs.crypto_import_check(tmp)
     assert (check("a.py"), check("b.py"), check("c.sh")) == (True, False, True)
 print("ok gate")
+dockerfile = Path(__file__).parents[1].joinpath("Dockerfile").read_text()
+assert not re.search(r"(?m)^(COPY|ADD)\s.*\brules\b", dockerfile), ("scanner/Dockerfile copies the rules into the image. "
+    "Fix: remove that line. Decided 2026-12-18: the image holds no rules, docker run mounts scanner/rules at /opt/cbom/rules")
+with tempfile.TemporaryDirectory() as empty:
+    run = subprocess.run([sys.executable, "-I", "-B", str(Path(__file__).with_name("cbom-scan.py")), "--repo", empty, "-o", empty],
+                         capture_output=True, text=True, env={**os.environ, "CBOM_RULES": f"{empty}/crypto-asset"})
+    assert run.returncode == 1 and "/opt/cbom/rules:ro" in run.stderr and "Traceback" not in run.stderr, run.stderr
+print("ok rules outside the image")
 # Library defaults (2026-12-18): the locked version of the library decides the algorithm behind its default.
 LOCKS = [
     ("package-lock.json", json.dumps({"lockfileVersion": 3, "packages": {"": {}, "node_modules/crypto-js": {"version": "4.1.1"}}}), "4.1.1"),
