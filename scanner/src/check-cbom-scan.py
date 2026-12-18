@@ -105,6 +105,40 @@ with tempfile.TemporaryDirectory() as tmp:
     check = cs.crypto_import_check(tmp)
     assert (check("a.py"), check("b.py"), check("c.sh")) == (True, False, True)
 print("ok gate")
+# Library defaults (2026-12-18): the locked version of the library decides the algorithm behind its default.
+LOCKS = [
+    ("package-lock.json", json.dumps({"lockfileVersion": 3, "packages": {"": {}, "node_modules/crypto-js": {"version": "4.1.1"}}}), "4.1.1"),
+    ("npm-shrinkwrap.json", json.dumps({"lockfileVersion": 1, "dependencies": {"crypto-js": {"version": "3.1.9-1"}}}), "3.1.9-1"),
+    ("yarn.lock", 'crypto-js@^4.1.1:\n  version "4.1.1"\n', "4.1.1"),
+    ("yarn.lock", 'crypto-js-extra@^9.0.0:\n  version "9.0.0"\n\n"crypto-js@npm:^4.2.0":\n  version: 4.2.0\n', "4.2.0"),
+    ("pnpm-lock.yaml", "importers:\n  .:\n    dependencies:\n      crypto-js:\n        specifier: ^3.3.0\n        version: 3.3.0\n", "3.3.0"),
+    ("pnpm-lock.yaml", "dependencies:\n  crypto-js: 4.1.1\n", "4.1.1"),
+    ("package.json", json.dumps({"dependencies": {"crypto-js": "^3.1.8"}}), "3.1.8"),
+]
+WHERE = {"package.json": "package.json ^3.1.8, no lockfile"}
+for name, text, version in LOCKS:
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / name).write_text(text)
+        (Path(tmp) / "src").mkdir()
+        got = cs.package_version(Path(tmp), "src/a.js", "crypto-js")
+        want = (version, WHERE.get(name, name))
+        assert got == want, f"{name} {text!r}: got {got}, want {want}"
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    (tmp / "package-lock.json").write_text(LOCKS[0][1])
+    (tmp / "app").mkdir()
+    (tmp / "app/package.json").write_text(json.dumps({"dependencies": {"crypto-js": "^4.2.0"}}))
+    assert cs.package_version(tmp, "app/x.js", "crypto-js") == ("4.1.1", "package-lock.json"), "a lockfile beats a package.json range"
+    (tmp / "app/yarn.lock").write_text(LOCKS[3][1])
+    assert cs.package_version(tmp, "app/x.js", "crypto-js") == ("4.2.0", "app/yarn.lock"), "the nearest lockfile wins"
+    assert cs.package_version(tmp, "x.js", "left-pad") == (None, None)
+assert cs.library_default("crypto-js-pbkdf2-default-hash", "4.1.1")["advisory"] == "GHSA-xwcq-pm8m-c4vf"
+assert cs.library_default("crypto-js-pbkdf2-default-hash", "4.2.0")["name"] == "PBKDF2-SHA256"
+assert "advisory" not in cs.library_default("crypto-js-pbkdf2-default-hash", "4.10.0")
+assert cs.library_default("crypto-js-pbkdf2-default-hash", None) is None
+assert cs.library_default("node-crypto-pbkdf2", "4.1.1") is None
+assert all(cs.family_of(x["name"]) for v in cs.LIBRARY_DEFAULTS.values() for x in v["versions"]), "a library-defaults name has no family in FAMILIES"
+print("ok library versions")
 image = re.search(r"ARG OPENGREP_VERSION=v(\S+)", Path(__file__).parents[1].joinpath("Dockerfile").read_text()).group(1)
 local = subprocess.run(["opengrep", "--version"], capture_output=True, text=True).stdout.strip()
 assert local == image, f"opengrep on PATH is {local}, the image uses {image}. Fix: put opengrep {image} first on PATH, so this check proves what the image runs"
@@ -125,6 +159,21 @@ assert want and not missing, (f"{len(missing)} rule test lines give no CBOM asse
                               "Fix: opengrep must be on PATH and load every rule (read legs/opengrep.log of that scan); "
                               "if opengrep finds the line, cbom-scan.py post-processing drops it")
 print("ok rule tests reach the CBOM", len(want))
+with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as out:
+    repo = Path(repo)
+    call = 'const cryptoJs = require("crypto-js");\ncryptoJs.PBKDF2(p, s, { keySize: 8 });\n'
+    (repo / "package-lock.json").write_text(LOCKS[0][1])
+    (repo / "a.js").write_text(call)
+    (repo / "new").mkdir()
+    (repo / "new/yarn.lock").write_text(LOCKS[3][1])
+    (repo / "new/b.js").write_text(call)
+    subprocess.run([sys.executable, "-I", "-B", str(Path(__file__).with_name("cbom-scan.py")), "--repo", str(repo), "-o", out],
+                   check=True, capture_output=True)
+    got = {(a["name"], tuple(a["locations"]), a["dependency"], a["advisory"])
+           for a in json.loads((Path(out) / "cbom-result.json").read_text())["assets"]}
+assert got == {("PBKDF2-SHA1", ("a.js:2",), "crypto-js@4.1.1 (package-lock.json)", "GHSA-xwcq-pm8m-c4vf"),
+               ("PBKDF2-SHA256", ("new/b.js:2",), "crypto-js@4.2.0 (new/yarn.lock)", None)}, got
+print("ok library defaults reach the CBOM")
 
 CIPHERSCOPE_COVERED_MIN = 367
 covered = sum(bool(r["covered_by"]) for r in cov.coverage(cov.RULES / "third_party/cipherscope-patterns.toml"))
