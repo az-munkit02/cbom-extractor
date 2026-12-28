@@ -58,6 +58,8 @@ def opengrep_leg(repo, legs):
     django_hashers(results)
     imports = crypto_import_check(repo)
     groups, confirmed = {}, set()
+    rule_of = lambda r: r["check_id"].rsplit(".", 1)[-1]
+    defaulted = {(r["path"].removeprefix("./"), r["start"]["line"]) for r in results if rule_of(r) in LIBRARY_DEFAULTS}
     for r in results:
         name = r["extra"]["message"].strip()
         # opengrep 1.11.5 also emits a copy of a named-capture match with the metavariable left unfilled.
@@ -65,13 +67,17 @@ def opengrep_leg(repo, legs):
             continue
         by = (r["extra"].get("metadata") or {}).get("executed_by")
         occ = (r["path"].removeprefix("./"), r["start"]["line"])
-        rule, dep, adv = r["check_id"].rsplit(".", 1)[-1], None, None
+        rule, dep, adv = rule_of(r), None, None
+        if rule == "crypto-literal-algorithm" and occ in defaulted:
+            continue
         if rule in LIBRARY_DEFAULTS:
-            pkg = LIBRARY_DEFAULTS[rule]["package"]
-            version, where = package_version(repo, occ[0], pkg)
+            entry = LIBRARY_DEFAULTS[rule]
+            pkg = entry["package"]
+            version, where = package_version(repo, occ[0], pkg) if entry["ecosystem"] == "npm" else (None, None)
             lib = library_default(rule, version) or {}
             name, adv = lib.get("name", name), lib.get("advisory")
-            dep = f"{pkg}@{version} ({where})" if version else f"{pkg}: no lockfile or package.json names a version"
+            dep = (f"{pkg}@{version} ({where})" if version else f"{pkg}: no lockfile or package.json names a version"
+                   ) if entry["ecosystem"] == "npm" else pkg
         groups.setdefault((name.lower(), by, dep, adv), (name, set()))[1].add(occ)
         if not r["check_id"].endswith("crypto-literal-algorithm") or imports(occ[0]):
             confirmed.add((name.lower(), by, occ))
@@ -129,6 +135,8 @@ def locked_version(f, pkg):
 def library_default(rule, version):
     """The library-defaults.json entry of rule for this version: the name and the advisory of the default algorithm."""
     entry = LIBRARY_DEFAULTS.get(rule)
+    if entry and len(entry["versions"]) == 1:
+        return entry["versions"][0]
     v = version and re.match(r"(\d+)\.(\d+)\.(\d+)", version)
     if not entry or not v:
         return None
@@ -312,6 +320,16 @@ def flat_asset(c):
         "advisory": props.get(ADVISORY),
     }
 
+def drop_defaulted(cipherscope, opengrep):
+    named = {(family_of(c["name"]), o["location"], o["line"]) for c in opengrep
+             if any(p["name"] == DEPENDENCY for p in c["properties"]) for o in c["evidence"]["occurrences"]}
+    kept = []
+    for c in cipherscope:
+        occ = [o for o in c["evidence"]["occurrences"] if (family_of(c["name"]), o["location"], o["line"]) not in named]
+        if occ:
+            kept.append({**c, "evidence": {"occurrences": occ}})
+    return kept
+
 def merge(components, repo_name):
     seen, out = set(), []
     for c in components:
@@ -342,7 +360,8 @@ def main():
     legs = out / "legs"
     legs.mkdir(parents=True, exist_ok=True)
 
-    components = opengrep_leg(repo, legs) + cipherscope_leg(repo, legs)
+    found = opengrep_leg(repo, legs)
+    components = found + drop_defaulted(cipherscope_leg(repo, legs), found)
 
     bom = merge(components, repo.name)
     (out / "cbom.cdx.json").write_text(json.dumps(bom, indent=2))
