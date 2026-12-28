@@ -83,6 +83,7 @@ Read `OUT_DIR/cbom-result.json` and tell the user:
 4. The number of `quantum-vulnerable` assets, and that they become `deprecated` from 2031-01-01 and `disallowed` from 2036-01-01 under the current policy.
 5. Each asset where `size` is `null` and the `note` names a key size (for example `key < 2048 bits disallowed now`): tell the user that the tool did not check the key size, so the real status can be worse than the one shown.
 6. Each asset with `unconfirmed_locations`: tell the user that these lines need a manual check (see "Output files").
+7. Each asset with an `advisory`: its name, advisory id, `dependency` and locations. These lines call a library function that uses a weak default in the locked library version.
 
 This command prints the same summary if Python 3 is on the machine:
 
@@ -99,6 +100,8 @@ for a in d["assets"]:
         print("key size not checked |", a["name"], "|", a["note"], "|", loc)
     if a["unconfirmed_locations"]:
         print("manual check |", a["name"], "|", ", ".join(a["unconfirmed_locations"][:5]))
+    if a["advisory"]:
+        print("advisory |", a["advisory"], "|", a["name"], "|", a["dependency"], "|", loc)
 ' "OUT_DIR/cbom-result.json"
 ```
 
@@ -109,6 +112,8 @@ for a in d["assets"]:
 | `cbom-result.json` | Main result. `assets`: one entry per algorithm with `name`, `family`, `status`, `note`, `source` (the NIST document), `strength_bits`, `locations` (file:line) and `found_by` (the scanner). Also counts by status. |
 | `cbom.cdx.json` | The same findings as a CycloneDX 1.7 CBOM for other tools. It has no status and no NIST data. |
 | `legs/` | Raw output and log of each scanner (opengrep, cipherscope). Use it to find the cause of an error. |
+
+`advisory` in an asset is a GHSA id. The call at `locations` leaves the algorithm to the library default, and `dependency` gives the library version and the lockfile it came from. A version from `package.json` with "no lockfile" is the lowest version of the range: the installed version can be higher. `advisories` at the top of `cbom-result.json` counts the assets per advisory.
 
 `unconfirmed_locations` in an asset lists lines where only an algorithm name was found in a file that imports no known crypto library. Tell the user that these lines need a manual check. `name_only_assets` at the top of `cbom-result.json` is the number of assets where all locations are of this type.
 

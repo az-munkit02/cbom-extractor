@@ -15,6 +15,9 @@ SKIP_DIRS = {".git", "node_modules"}
 TEST_DIRS = {"test", "tests", "__tests__", "spec", "it"}
 FOUND_BY = "cbom-extractor:found_by"
 EXECUTED_BY = "cbom-extractor:executed_by"
+DEPENDENCY = "cbom-extractor:dependency"
+ADVISORY = "cbom-extractor:advisory"
+LOCKFILES = ("package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml")
 RULES = os.environ.get("CBOM_RULES", "/opt/cbom/rules/crypto-asset")
 LEG_TIMEOUT_S = int(os.environ.get("CBOM_LEG_TIMEOUT_S", "900"))
 NAME_ONLY = "name only: the file imports no known crypto library, so code may not use this algorithm"
@@ -55,6 +58,8 @@ def opengrep_leg(repo, legs):
     django_hashers(results)
     imports = crypto_import_check(repo)
     groups, confirmed = {}, set()
+    rule_of = lambda r: r["check_id"].rsplit(".", 1)[-1]
+    defaulted = {(r["path"].removeprefix("./"), r["start"]["line"]) for r in results if rule_of(r) in LIBRARY_DEFAULTS}
     for r in results:
         name = r["extra"]["message"].strip()
         # opengrep 1.11.5 also emits a copy of a named-capture match with the metavariable left unfilled.
@@ -62,11 +67,22 @@ def opengrep_leg(repo, legs):
             continue
         by = (r["extra"].get("metadata") or {}).get("executed_by")
         occ = (r["path"].removeprefix("./"), r["start"]["line"])
-        groups.setdefault((name.lower(), by), (name, set()))[1].add(occ)
+        rule, dep, adv = rule_of(r), None, None
+        if rule == "crypto-literal-algorithm" and occ in defaulted:
+            continue
+        if rule in LIBRARY_DEFAULTS:
+            entry = LIBRARY_DEFAULTS[rule]
+            pkg = entry["package"]
+            version, where = package_version(repo, occ[0], pkg) if entry["ecosystem"] == "npm" else (None, None)
+            lib = library_default(rule, version) or {}
+            name, adv = lib.get("name", name), lib.get("advisory")
+            dep = (f"{pkg}@{version} ({where})" if version else f"{pkg}: no lockfile or package.json names a version"
+                   ) if entry["ecosystem"] == "npm" else pkg
+        groups.setdefault((name.lower(), by, dep, adv), (name, set()))[1].add(occ)
         if not r["check_id"].endswith("crypto-literal-algorithm") or imports(occ[0]):
             confirmed.add((name.lower(), by, occ))
     # A KMS rule and the plain literal rule can both match one string: keep only the KMS one.
-    claimed = {(key, o) for (key, by), (_, occ) in groups.items() if by for o in occ}
+    claimed = {(key, o) for (key, by, *_), (_, occ) in groups.items() if by for o in occ}
     return [{
         "type": "cryptographic-asset",
         "bom-ref": f"opengrep:{key}" + (f"@{by}" if by else ""),
@@ -74,8 +90,58 @@ def opengrep_leg(repo, legs):
         "cryptoProperties": {"assetType": "algorithm", "algorithmProperties": {"primitive": primitive_of(name)}},
         "evidence": {"occurrences": [{"location": loc, "line": line} | ({} if (key, by, (loc, line)) in confirmed else
                                      {"additionalContext": NAME_ONLY}) for loc, line in sorted(keep)]},
-        "properties": [{"name": FOUND_BY, "value": "opengrep"}] + ([{"name": EXECUTED_BY, "value": by}] if by else []),
-    } for (key, by), (name, occ) in groups.items() if (keep := {o for o in occ if by or (key, o) not in claimed})]
+        "properties": [{"name": FOUND_BY, "value": "opengrep"}] + [{"name": k, "value": v} for k, v in
+                                                                   ((EXECUTED_BY, by), (DEPENDENCY, dep), (ADVISORY, adv)) if v],
+    } for (key, by, dep, adv), (name, occ) in groups.items() if (keep := {o for o in occ if by or (key, o) not in claimed})]
+
+def package_version(repo, path, pkg):
+    """(version, file it came from) of npm package pkg for the file at path: the nearest lockfile that names it,
+    else the lowest version of the nearest package.json range. (None, None) if none names it."""
+    here = Path(path).parent
+    dirs = [here, *here.parents]
+    for d in dirs:
+        for lock in LOCKFILES:
+            f = repo / d / lock
+            if f.is_file() and (v := locked_version(f, pkg)):
+                return v, (d / lock).as_posix()
+    for d in dirs:
+        f = repo / d / "package.json"
+        try:
+            deps = json.loads(f.read_text()) if f.is_file() else {}
+        except (ValueError, OSError):
+            continue
+        spec = next((deps[k][pkg] for k in ("dependencies", "devDependencies", "optionalDependencies", "peerDependencies")
+                     if isinstance(deps.get(k), dict) and isinstance(deps[k].get(pkg), str)), "")
+        if m := re.search(r"\d+\.\d+\.\d+", spec):
+            return m.group(), f"{(d / 'package.json').as_posix()} {spec}, no lockfile"
+    return None, None
+
+def locked_version(f, pkg):
+    text = f.read_text(errors="ignore")
+    if f.suffix == ".json":
+        try:
+            lock = json.loads(text)
+        except ValueError:
+            return None
+        entry = lock.get("packages", {}).get(f"node_modules/{pkg}") or lock.get("dependencies", {}).get(pkg) or {}
+        return entry.get("version")
+    p = re.escape(pkg)
+    if f.name == "yarn.lock":
+        m = re.search(rf'(?m)^(?=[^\s#])[^\n]*?(?<![^\s,"]){p}@[^\n]*:\n(?:[ \t]+[^\n]*\n)*?[ \t]+version:? "?([^"\s]+)', text)
+        return m and m.group(1)
+    m = re.search(rf"(?m)^[ \t]+/?{p}(?:[@/](\d[^:\s(]*):|:(?: (\d[^\s(]*)|\n[ \t]+specifier:[^\n]*\n[ \t]+version: (\d[^\s(]*)))", text)
+    return m and next(g for g in m.groups() if g)
+
+def library_default(rule, version):
+    """The library-defaults.json entry of rule for this version: the name and the advisory of the default algorithm."""
+    entry = LIBRARY_DEFAULTS.get(rule)
+    if entry and len(entry["versions"]) == 1:
+        return entry["versions"][0]
+    v = version and re.match(r"(\d+)\.(\d+)\.(\d+)", version)
+    if not entry or not v:
+        return None
+    v = tuple(map(int, v.groups()))
+    return next(x for x in entry["versions"] if x["below"] is None or v < tuple(map(int, x["below"].split("."))))
 
 def crypto_import_check(repo):
     """Returns path -> bool: does the file import a known crypto library (scanner/rules/crypto-imports.json)?
@@ -160,6 +226,8 @@ FAMILIES = [
     ("AES", r"aes|rijndael|^a(128|192|256)(gcm|kw|cbc)"), ("RC4", r"rc4|arcfour"), ("RC2", r"rc2"), ("BLOWFISH", r"blowfish|^bf\b"), ("CHACHA20", r"chacha"),
 ]
 POLICY = json.loads((Path(RULES).parent / "policy.json").read_text())
+LIBRARY_DEFAULTS = {k: v for k, v in json.loads((Path(RULES).parent / "library-defaults.json").read_text()).items()
+                    if not k.startswith("_")}
 REFS = {k: v["title"] for k, v in POLICY["sources"].items()} | POLICY["text"]
 POLICY_DATE = date.today().isoformat()
 
@@ -229,6 +297,7 @@ def flat_asset(c):
     m = family == "RSA" and not size and re.search(r"rsa[\w-]*?(?<!\d)(1024|2048|3072|4096|8192)(?!\d)", (c.get("name") or "").lower())
     size = int(m.group(1)) if m else size
     status, note, source = assess(family, c.get("name"), size)
+    props = {p.get("name"): p.get("value") for p in c.get("properties", [])}
     bits, pq_cat, bits_source = strength_of(family, c.get("name"), size)
     return {
         "type": cp.get("assetType"),
@@ -245,9 +314,21 @@ def flat_asset(c):
         "nist_quantum_level": alg.get("nistQuantumSecurityLevel"),
         "locations": sorted({f"{o.get('location')}:{o['line']}" if o.get("line") else o.get("location") for o in occ}),
         "unconfirmed_locations": sorted({f"{o.get('location')}:{o['line']}" for o in occ if o.get("additionalContext") == NAME_ONLY}),
-        "found_by": next((p["value"] for p in c.get("properties", []) if p.get("name") == FOUND_BY), None),
-        "executed_by": next((p["value"] for p in c.get("properties", []) if p.get("name") == EXECUTED_BY), None),
+        "found_by": props.get(FOUND_BY),
+        "executed_by": props.get(EXECUTED_BY),
+        "dependency": props.get(DEPENDENCY),
+        "advisory": props.get(ADVISORY),
     }
+
+def drop_defaulted(cipherscope, opengrep):
+    named = {(family_of(c["name"]), o["location"], o["line"]) for c in opengrep
+             if any(p["name"] == DEPENDENCY for p in c["properties"]) for o in c["evidence"]["occurrences"]}
+    kept = []
+    for c in cipherscope:
+        occ = [o for o in c["evidence"]["occurrences"] if (family_of(c["name"]), o["location"], o["line"]) not in named]
+        if occ:
+            kept.append({**c, "evidence": {"occurrences": occ}})
+    return kept
 
 def merge(components, repo_name):
     seen, out = set(), []
@@ -279,7 +360,8 @@ def main():
     legs = out / "legs"
     legs.mkdir(parents=True, exist_ok=True)
 
-    components = opengrep_leg(repo, legs) + cipherscope_leg(repo, legs)
+    found = opengrep_leg(repo, legs)
+    components = found + drop_defaulted(cipherscope_leg(repo, legs), found)
 
     bom = merge(components, repo.name)
     (out / "cbom.cdx.json").write_text(json.dumps(bom, indent=2))
@@ -291,6 +373,7 @@ def main():
         "summary": dict(Counter(a["type"] for a in assets)),
         "status": dict(Counter(a["status"] for a in assets)),
         "name_only_assets": sum(1 for a in assets if a["unconfirmed_locations"] and a["unconfirmed_locations"] == a["locations"]),
+        "advisories": dict(Counter(a["advisory"] for a in assets if a["advisory"])),
         "assets": assets,
     }
     (out / "cbom-result.json").write_text(json.dumps(result, indent=2))
