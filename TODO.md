@@ -194,9 +194,9 @@
 ## Audit against pstack principles (2026-12-29)
 
 Each item was reproduced locally. The commands are in the session scratchpad audit folder.
-- [ ] Stale scanner output: cbom-scan.py reads legs/opengrep.json, opengrep-retry.json and cipherscope.jsonl when they exist. A run where a scanner fails into a used out folder reports the earlier run's findings. Test: old opengrep.json with MD5 at old.py:7, opengrep not installed, result lists MD5 old.py:7. Fix: remove the leg output before the run; exit non-zero when a scanner is not ok.
-- [ ] CBOM primitive disagrees with the family on 67 of 312 rule test names (PBKDF2 to mac 7, ECDSA to other 18, ML-DSA to other 10, ML-KEM to other 9). PRIMITIVES and FAMILIES are two regex tables over one name. Fix: derive the primitive from the family in one table.
-- [ ] regress.py runs the opengrep on PATH (1.11.5 here, the image has 2.1.0) and has no version check. The in-image compare was written again 4 times as output/*/compare-image.py. Fix: one regression script that runs the image; delete the copies.
+- [x] (115c06b) Stale scanner output: cbom-scan.py reads legs/opengrep.json, opengrep-retry.json and cipherscope.jsonl when they exist. A run where a scanner fails into a used out folder reports the earlier run's findings. Test: old opengrep.json with MD5 at old.py:7, opengrep not installed, result lists MD5 old.py:7. Fix: remove the leg output before the run; exit non-zero when a scanner is not ok.
+- [x] (d195ece) CBOM primitive disagrees with the family on 67 of 312 rule test names (PBKDF2 to mac 7, ECDSA to other 18, ML-DSA to other 10, ML-KEM to other 9). PRIMITIVES and FAMILIES are two regex tables over one name. Fix: derive the primitive from the family in one table.
+- [x] (73d676b) regress.py runs the opengrep on PATH (1.11.5 here, the image has 2.1.0) and has no version check. The in-image compare was written again 4 times as output/*/compare-image.py. Fix: one regression script that runs the image; delete the copies.
 - [ ] score-recall.py --selftest fails (line 64, since abe17f2). It has a second family table (98 of 312 names differ from FAMILIES). Nothing runs the selftests of score-recall.py and flatten-cbom.py.
 - [ ] flatten-cbom.py fails on import without CBOM_RULES (FileNotFoundError /opt/cbom/rules/policy.json). cbom-scan.py reads policy.json and library-defaults.json at import.
 - [ ] Module state in cbom-scan.py: status, skipped, POLICY_DATE (global in main), RULES (set by check-cbom-scan.py). Return values instead.
