@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import uuid
 from collections import Counter
@@ -393,7 +394,11 @@ def main():
     POLICY_DATE = args.policy_date.isoformat()
     repo, out = Path(args.repo), Path(args.out).resolve()
     legs = out / "legs"
-    legs.mkdir(parents=True, exist_ok=True)
+    if legs.exists():
+        shutil.rmtree(legs)
+    for name in ("cbom.cdx.json", "cbom-result.json"):
+        (out / name).unlink(missing_ok=True)
+    legs.mkdir(parents=True)
 
     found = opengrep_leg(repo, legs)
     components = found + drop_defaulted(cipherscope_leg(repo, legs), found)

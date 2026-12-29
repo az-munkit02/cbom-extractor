@@ -192,6 +192,18 @@ assert got == {("PBKDF2-SHA1", ("a.js:2",), "crypto-js@4.1.1 (package-lock.json)
     f"{got}. A default rule names the algorithm, and the plain literal rule must not add a second asset on its line")
 assert {a["name"]: a["status"] for a in assets}["AES-ECB-PKCS5Padding (SunJCE default)"] == "deprecated"
 print("ok library defaults reach the CBOM")
+with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as out:
+    (Path(out) / "legs").mkdir()
+    (Path(out) / "legs/opengrep.json").write_text(json.dumps({"results": [
+        {"check_id": "x.python-hashlib", "path": "old.py", "start": {"line": 7}, "extra": {"message": "MD5"}}], "errors": []}))
+    (Path(out) / "legs/cipherscope.jsonl").write_text(json.dumps({"assetType": "algorithm", "path": "old.c", "identifier": "MD5", "evidence": {"line": 3}}))
+    subprocess.run([sys.executable, "-I", "-B", str(Path(__file__).with_name("cbom-scan.py")), "--repo", repo, "-o", out],
+                   env={"CBOM_RULES": cs.RULES, "PATH": ""}, check=True, capture_output=True)
+    again = json.loads((Path(out) / "cbom-result.json").read_text())
+assert again["assets"] == [] and set(again["legs"].values()) == {"not installed"}, (
+    f"assets {[a['locations'] for a in again['assets']]}, legs {again['legs']}: a scan whose scanners did not run reports findings "
+    "from an earlier scan into the same folder. Fix: cbom-scan.py must remove the earlier scanner output before the scanners run")
+print("ok a second scan into one folder shows only its own findings")
 assert {"file": "d.py", "reason": "parse error"} in scan.get("skipped_files", []), (
     f"skipped_files {scan.get('skipped_files')} does not list d.py, which opengrep 2.1.0 cannot parse (Python 3.12 generic function, PEP 695). "
     "Fix: cbom-scan.py must copy every file in the opengrep errors into skipped_files")
