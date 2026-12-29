@@ -51,6 +51,18 @@ assert "--no-git-ignore" in opengrep_cmd, "opengrep must not follow .gitignore: 
 cs.POLICY_DATE = "2026-12-16"
 bad = {k: (cs.family_of(k), v) for k, v in cases.items() if cs.family_of(k) != v}
 assert not bad, bad
+# CycloneDX 1.7 schema, cryptoProperties.algorithmProperties.primitive (read 2026-12-29).
+CYCLONEDX_PRIMITIVES = {"drbg", "mac", "block-cipher", "stream-cipher", "signature", "hash", "pke", "xof", "kdf", "key-agree", "kem",
+                        "ae", "combiner", "key-wrap", "other", "unknown"}
+families = {f for f, _ in cs.FAMILIES}
+assert families == set(cs.FAMILY_PRIMITIVES) and set(cs.FAMILY_PRIMITIVES.values()) <= CYCLONEDX_PRIMITIVES, (
+    f"no primitive: {sorted(families - set(cs.FAMILY_PRIMITIVES))}, no family: {sorted(set(cs.FAMILY_PRIMITIVES) - families)}, "
+    f"not CycloneDX: {sorted(set(cs.FAMILY_PRIMITIVES.values()) - CYCLONEDX_PRIMITIVES)}. Fix: give each FAMILIES family one CycloneDX primitive in FAMILY_PRIMITIVES")
+primitives = {"PBKDF2-HMAC-sha256": "kdf", "HKDF-SHA256": "kdf", "ML-KEM-768": "kem", "ML-DSA-65": "signature", "EC-P-256": "signature",
+              "DH-2048": "key-agree", "RS256": "signature", "RSA-PSS": "signature", "RSA-OAEP-256": "pke", "HmacSHA256": "mac",
+              "SHAKE256": "xof", "Camellia": "block-cipher", "md4": "hash"}
+bad = {k: (cs.primitive_of(k), v) for k, v in primitives.items() if cs.primitive_of(k) != v}
+assert not bad, f"{bad}. Fix: the CBOM primitive follows the family (FAMILY_PRIMITIVES); PRIMITIVES is only for names with no family"
 UNCLASSIFIED = {"XSalsa20-Poly1305", "Salsa20", "Poly1305", "tea", "OFB", "BN256", "MD4", "RIPEMD160", "SHAKE256",
                 "BLAKE2b", "BLAKE2b-256", "BLAKE2s", "BLAKE2s-256", "BLAKE3", "Rabbit", "CAST5", "SipHash-2-4", "aegis128l", "aegis256",
                 "Blake2b512", "falcon512",
@@ -192,6 +204,18 @@ assert got == {("PBKDF2-SHA1", ("a.js:2",), "crypto-js@4.1.1 (package-lock.json)
     f"{got}. A default rule names the algorithm, and the plain literal rule must not add a second asset on its line")
 assert {a["name"]: a["status"] for a in assets}["AES-ECB-PKCS5Padding (SunJCE default)"] == "deprecated"
 print("ok library defaults reach the CBOM")
+with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as out:
+    (Path(out) / "legs").mkdir()
+    (Path(out) / "legs/opengrep.json").write_text(json.dumps({"results": [
+        {"check_id": "x.python-hashlib", "path": "old.py", "start": {"line": 7}, "extra": {"message": "MD5"}}], "errors": []}))
+    (Path(out) / "legs/cipherscope.jsonl").write_text(json.dumps({"assetType": "algorithm", "path": "old.c", "identifier": "MD5", "evidence": {"line": 3}}))
+    subprocess.run([sys.executable, "-I", "-B", str(Path(__file__).with_name("cbom-scan.py")), "--repo", repo, "-o", out],
+                   env={"CBOM_RULES": cs.RULES, "PATH": ""}, check=True, capture_output=True)
+    again = json.loads((Path(out) / "cbom-result.json").read_text())
+assert again["assets"] == [] and set(again["legs"].values()) == {"not installed"}, (
+    f"assets {[a['locations'] for a in again['assets']]}, legs {again['legs']}: a scan whose scanners did not run reports findings "
+    "from an earlier scan into the same folder. Fix: cbom-scan.py must remove the earlier scanner output before the scanners run")
+print("ok a second scan into one folder shows only its own findings")
 assert {"file": "d.py", "reason": "parse error"} in scan.get("skipped_files", []), (
     f"skipped_files {scan.get('skipped_files')} does not list d.py, which opengrep 2.1.0 cannot parse (Python 3.12 generic function, PEP 695). "
     "Fix: cbom-scan.py must copy every file in the opengrep errors into skipped_files")

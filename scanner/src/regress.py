@@ -1,7 +1,8 @@
-"""Scan each target/<name>/src with cbom-scan.py into a new folder. With --base, list the findings (file:line, family) that each target lost or gained against an earlier run, write diff.json, and exit 1 if any were lost."""
+"""Scan each target/<name>/src into a new folder, in the cbom-extractor:dev image with cbom-scan.py and the rules of this working tree.
+With --base, list per target the findings (file:line, family) that were lost or gained, and the lines whose assets changed
+(name, family, primitive, status, advisory, dependency), write diff.json, and exit 1 if any finding was lost."""
 import argparse
 import json
-import os
 import re
 import subprocess
 import sys
@@ -9,13 +10,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGETS = ROOT / "target"
+IMAGE = "cbom-extractor:dev"
+FIELDS = ("name", "family", "primitive", "status", "advisory", "dependency")
+DOCKER = ["docker", "run", "--rm", "--platform", "linux/amd64"]
 
 def findings(result):
-    out = {}
+    by_family, by_line = {}, {}
     for a in json.loads(result.read_text())["assets"]:
         for loc in a["locations"]:
-            out.setdefault((loc, a["family"] or ""), set()).add(a["name"])
-    return out
+            by_family.setdefault((loc, a["family"] or ""), set()).add(a["name"])
+            by_line.setdefault(loc, set()).add(tuple(a.get(k) for k in FIELDS))
+    return by_family, by_line
 
 def diff(base, new):
     report = {}
@@ -24,11 +29,21 @@ def diff(base, new):
         if not old.exists():
             report[t] = "no base"
             continue
-        o, n = findings(old), findings(result)
+        (fo, lo), (fn, ln) = findings(old), findings(result)
         show = lambda d, keys: [f"{l} {f} {sorted(d[l, f])}" for l, f in sorted(keys)]
-        report[t] = {"base": len(o), "new": len(n), "lost": show(o, o.keys() - n.keys()), "added": show(n, n.keys() - o.keys())}
+        changed = [{"location": loc, "base": sorted(lo[loc], key=str), "new": sorted(ln[loc], key=str)}
+                   for loc in sorted(lo.keys() & ln.keys()) if lo[loc] != ln[loc]]
+        report[t] = {"base": len(fo), "new": len(fn), "lost": show(fo, fo.keys() - fn.keys()), "added": show(fn, fn.keys() - fo.keys()),
+                     "changed": changed}
     (new / "diff.json").write_text(json.dumps(report, indent=1))
     return report
+
+def check_image():
+    want = re.search(r"ARG OPENGREP_VERSION=v(\S+)", (ROOT / "scanner/Dockerfile").read_text()).group(1)
+    got = subprocess.run([*DOCKER, "--entrypoint", "opengrep", IMAGE, "--version"], capture_output=True, text=True)
+    if got.returncode or got.stdout.strip() != want:
+        sys.exit(f"{IMAGE} runs opengrep {got.stdout.strip() or got.stderr.strip()[:200]}, scanner/Dockerfile pins {want}. "
+                 f"Fix: docker build --platform linux/amd64 -t {IMAGE} scanner")
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
@@ -42,17 +57,19 @@ if __name__ == "__main__":
     missing = [t for t in pinned if not (TARGETS / t / "src").is_dir()]
     if missing and not args.only:
         sys.exit(f"targets not fetched: {missing}. Fix: run target/fetch-targets.sh")
-    env = os.environ | {"CBOM_RULES": str(ROOT / "scanner/rules/crypto-asset")}
+    check_image()
     for t in args.only or sorted(p.parent.name for p in TARGETS.glob("*/src")):
-        out = args.out / t
+        out = (args.out / t).resolve()
         out.mkdir(parents=True)
         with open(out / "run.log", "w") as log:
-            code = subprocess.run([sys.executable, Path(__file__).with_name("cbom-scan.py"), "--repo", TARGETS / t / "src", "-o", out],
-                                  env=env, stdout=log, stderr=subprocess.STDOUT).returncode
+            code = subprocess.run([*DOCKER, "--network", "none", "-v", f"{ROOT / 'scanner'}:/scanner:ro", "-v", f"{TARGETS / t / 'src'}:/src:ro",
+                                   "-v", f"{out}:/out", "-e", "CBOM_RULES=/scanner/rules/crypto-asset", "--entrypoint", "python3", IMAGE,
+                                   "-I", "-B", "/scanner/src/cbom-scan.py"], stdout=log, stderr=subprocess.STDOUT).returncode
         legs = json.loads((out / "cbom-result.json").read_text())["legs"] if code == 0 else {}
         print(f"{t:<24} exit={code} {legs}", flush=True)
     if args.base:
         report = diff(args.base, args.out)
         for t, r in report.items():
-            print(f"{t:<24} " + (r if isinstance(r, str) else f"{r['base']:>4} -> {r['new']:>4}  lost {len(r['lost'])}  added {len(r['added'])}"))
+            print(f"{t:<24} " + (r if isinstance(r, str) else
+                                 f"{r['base']:>4} -> {r['new']:>4}  lost {len(r['lost'])}  added {len(r['added'])}  changed {len(r['changed'])}"))
         sys.exit(1 if any(isinstance(r, dict) and r["lost"] for r in report.values()) else 0)
