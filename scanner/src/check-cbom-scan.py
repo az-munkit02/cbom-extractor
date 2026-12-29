@@ -53,7 +53,9 @@ bad = {k: (cs.family_of(k), v) for k, v in cases.items() if cs.family_of(k) != v
 assert not bad, bad
 UNCLASSIFIED = {"XSalsa20-Poly1305", "Salsa20", "Poly1305", "tea", "OFB", "BN256", "MD4", "RIPEMD160", "SHAKE256",
                 "BLAKE2b", "BLAKE2b-256", "BLAKE2s", "BLAKE2s-256", "BLAKE3", "Rabbit", "CAST5", "SipHash-2-4", "aegis128l", "aegis256",
-                "Blake2b512", "falcon512"}
+                "Blake2b512", "falcon512",
+                "blake2b", "blake2s", "CAST5-MODE_CBC", "Camellia", "IDEA", "SEED", "SM3", "SM4", "Falcon-512", "Falcon-1024",
+                "KBKDFCMAC", "X963KDF", "ConcatKDFHash"}
 rule_tests = [t for t in (Path(__file__).parents[1] / "rules/crypto-asset").rglob("detect-*.*") if t.suffix != ".yaml"]
 messages = {m.strip() for t in rule_tests for line in t.read_text().splitlines()
             if (x := cov.TEST_LINE.match(line)) for m in x.group("msg").split(",")}
@@ -189,7 +191,7 @@ assert got == {("PBKDF2-SHA1", ("a.js:2",), "crypto-js@4.1.1 (package-lock.json)
 assert {a["name"]: a["status"] for a in assets}["AES-ECB-PKCS5Padding (SunJCE default)"] == "deprecated"
 print("ok library defaults reach the CBOM")
 
-CIPHERSCOPE_COVERED_MIN = 367
+CIPHERSCOPE_COVERED_MIN = 443
 covered = sum(bool(r["covered_by"]) for r in cov.coverage(cov.RULES / "third_party/cipherscope-patterns.toml"))
 assert covered >= CIPHERSCOPE_COVERED_MIN, (f"rule tests prove {covered} cipherscope entries, fewer than {CIPHERSCOPE_COVERED_MIN}. "
                                             "Fix: restore the rule test that proved the lost entry (cipherscope-coverage.py -o lists them)")

@@ -1,6 +1,6 @@
 """Which cipherscope algorithm entries the rule tests cover. An entry is covered in a language when one of its
 symbol regexes matches the code of a rule-test line of that language, and the expected message of that line has the
-same family (or, with no family, the same name). Prints covered/total per language; -o writes the full list."""
+same family (or, with no family, holds the same name). Prints covered/total per language; -o writes the full list."""
 import argparse
 import importlib.util
 import json
@@ -58,7 +58,7 @@ def test_lines():
 def covered_by(entry, lines):
     fam, regexes = cs.family_of(entry["name"]), [re.compile(r) for r in entry["symbol_patterns"]]
     for t, n, code, fams, names, _ in lines:
-        if any(r.search(code) for r in regexes) and (fam in fams if fam else any(x.startswith(norm(entry["name"])) for x in names)):
+        if any(r.search(code) for r in regexes) and (fam in fams if fam else any(norm(entry["name"]) in x for x in names)):
             return f"{t.relative_to(RULES)}:{n}"
 
 def coverage(patterns):
