@@ -26,16 +26,6 @@ OPENGREP_TIMEOUT_S = 30
 # A file that timed out in the full scan is scanned again on one job. Measured 2026-12-29: bighelp 00-vendor-zod-prelude-core.js timed out at 30 s in the full scan and takes 0.9 s alone.
 OPENGREP_RETRY_TIMEOUT_S = 120
 NAME_ONLY = "name only: the file imports no known crypto library, so code may not use this algorithm"
-PRIMITIVES = [
-    ("mac", r"hmac|^hs\d"),
-    ("signature", r"with(rsa|ecdsa|dsa)|^(rs|es|ps)\d|ecdsa|ed25519|ed448|eddsa|rsassa"),
-    ("pke", r"^rsa"),
-    ("kdf", r"argon|pbkdf|bcrypt|scrypt|password_hash|^crypt$"),
-    ("key-agree", r"ecdh|^dh$|diffiehellman|x25519|x448|xdh"),
-    ("block-cipher", r"aes|des|rc2|blowfish|camellia"),
-    ("stream-cipher", r"rc4|arcfour|chacha"),
-    ("hash", r"md\d|sha"),
-]
 status = {}
 skipped = []
 
@@ -50,8 +40,10 @@ def run(leg, cmd, log_path, cwd=None, timeout=LEG_TIMEOUT_S):
             status[leg] = "not installed"
 
 def primitive_of(name):
-    low = name.lower()
-    return next((p for p, rx in PRIMITIVES if re.search(rx, low)), "other")
+    low, family = name.lower(), family_of(name)
+    if family == "RSA" and re.search(RSA_SIGNATURE, low):
+        return "signature"
+    return FAMILY_PRIMITIVES.get(family) or next((p for p, rx in PRIMITIVES if re.search(rx, low)), "other")
 
 def skipped_files(errors):
     found = {}
@@ -260,6 +252,27 @@ FAMILIES = [
     ("3DES", r"3des|des3|tripledes|desede|des-?ede|tdea"),
     ("DES", r"^des\b"),
     ("AES", r"aes|rijndael|^a(128|192|256)(gcm|kw|cbc)"), ("RC4", r"rc4|arcfour"), ("RC2", r"rc2"), ("BLOWFISH", r"blowfish|^bf\b"), ("CHACHA20", r"chacha"),
+]
+# Values from the CycloneDX 1.7 schema, cryptoProperties.algorithmProperties.primitive. PRIMITIVES names only what has no family.
+FAMILY_PRIMITIVES = {
+    "ML-DSA": "signature", "SLH-DSA": "signature", "ECDSA": "signature", "EDDSA": "signature", "DSA": "signature", "RSA": "pke",
+    "ML-KEM": "kem", "ECDH": "key-agree", "DH": "key-agree", "HMAC": "mac",
+    "BCRYPT": "kdf", "ARGON2": "kdf", "SCRYPT": "kdf", "PBKDF2": "kdf", "HKDF": "kdf",
+    "MD5": "hash", "SHA1": "hash", "SHA224": "hash", "SHA2": "hash", "SHA3": "hash",
+    "AES": "block-cipher", "3DES": "block-cipher", "DES": "block-cipher", "RC2": "block-cipher", "BLOWFISH": "block-cipher",
+    "RC4": "stream-cipher", "CHACHA20": "stream-cipher",
+}
+RSA_SIGNATURE = r"withrsa|sign|^(rs|ps)\d|rsassa|pss|^rsasha"
+PRIMITIVES = [
+    ("xof", r"shake"),
+    ("mac", r"hmac|^hs\d"),
+    ("signature", r"with(rsa|ecdsa|dsa)|^(rs|es|ps)\d|ecdsa|ed25519|ed448|eddsa|rsassa"),
+    ("pke", r"^rsa"),
+    ("kdf", r"argon|pbkdf|bcrypt|scrypt|password_hash|^crypt$"),
+    ("key-agree", r"ecdh|^dh$|diffiehellman|x25519|x448|xdh"),
+    ("block-cipher", r"aes|des|rc2|blowfish|camellia"),
+    ("stream-cipher", r"rc4|arcfour|chacha"),
+    ("hash", r"md\d|sha"),
 ]
 POLICY = json.loads((Path(RULES).parent / "policy.json").read_text())
 LIBRARY_DEFAULTS = {k: v for k, v in json.loads((Path(RULES).parent / "library-defaults.json").read_text()).items()
