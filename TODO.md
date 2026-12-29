@@ -191,6 +191,21 @@
 - [ ] Report: document/report.md
 - [ ] Ask user before each push (repo is PUBLIC)
 
+## Audit against pstack principles (2026-12-29)
+
+Each item was reproduced locally. The commands are in the session scratchpad audit folder.
+- [ ] Stale scanner output: cbom-scan.py reads legs/opengrep.json, opengrep-retry.json and cipherscope.jsonl when they exist. A run where a scanner fails into a used out folder reports the earlier run's findings. Test: old opengrep.json with MD5 at old.py:7, opengrep not installed, result lists MD5 old.py:7. Fix: remove the leg output before the run; exit non-zero when a scanner is not ok.
+- [ ] CBOM primitive disagrees with the family on 67 of 312 rule test names (PBKDF2 to mac 7, ECDSA to other 18, ML-DSA to other 10, ML-KEM to other 9). PRIMITIVES and FAMILIES are two regex tables over one name. Fix: derive the primitive from the family in one table.
+- [ ] regress.py runs the opengrep on PATH (1.11.5 here, the image has 2.1.0) and has no version check. The in-image compare was written again 4 times as output/*/compare-image.py. Fix: one regression script that runs the image; delete the copies.
+- [ ] score-recall.py --selftest fails (line 64, since abe17f2). It has a second family table (98 of 312 names differ from FAMILIES). Nothing runs the selftests of score-recall.py and flatten-cbom.py.
+- [ ] flatten-cbom.py fails on import without CBOM_RULES (FileNotFoundError /opt/cbom/rules/policy.json). cbom-scan.py reads policy.json and library-defaults.json at import.
+- [ ] Module state in cbom-scan.py: status, skipped, POLICY_DATE (global in main), RULES (set by check-cbom-scan.py). Return values instead.
+- [ ] opengrep_leg is 48 lines: run, retry, Django rewrite, import gate, grouping, library defaults, KMS dedupe, CBOM shape. Parse opengrep JSON at the boundary into tuples; keep the grouping pure and testable.
+- [ ] cbom-scan.py:100 says opengrep 1.11.5. Measured on 2.1.0 (bighelp): 126 of 376 results have an unfilled $VAR, each with a filled twin on the same line and rule. The filter is still needed; the version in the comment is stale.
+- [x] Explain the number, opengrep timeouts (bighelp, --timeout=5, 2 runs each): 8 jobs skipped 25 and 9 files, 1 job 4 and 4. The same 2268 files took 1118 s summed per-file time on 8 jobs and 272 s on 1 job (4.1x): a per-file timeout counts time spent waiting for CPU. The 30 s timeout and the one-job retry act on that cause. The 4 files that time out on 1 job are BighelpTests/*.swift (130 to 244 KB): TEST_DIRS does not match Xcode <App>Tests folders.
+- [ ] TLS cipher suite names get the family of their first match (TLS_AES_128_GCM_SHA256 is SHA2, TLS_ECDHE_RSA_* is RSA, TLS_ECDHE_ECDSA_* is ECDH), so status and primitive describe one part of the suite.
+- [ ] Small: grep-candidates.py copies the skip dirs with a "same as cbom-scan.py" comment (import them); check-cbom-scan.py:49 asserts on source text; merge() has a uuid fallback that no component needs.
+
 ## Tool comparison (done 2026-12-10)
 Results: output/tool-compare.json (scores), output/tool-compare-summary.json (time, size, image + network layers). Scripts: scanner/src/flatten-cbom.py, scanner/src/compare-tools.py
 - [x] code layer: ours 76/123 corpus, 4/7 juice-shop, 20/20 webgoat, 24/25 dvwa, 77/208 authentik candidates. cdxgen, theia, cbom-lens add 0 code lines. cbomkit adds 7 corpus lines (6 C#, 1 pyca EC curve), webgoat 13/20 source-only, 0 on JS/PHP, crashes on authentik
