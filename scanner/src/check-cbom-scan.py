@@ -55,7 +55,7 @@ UNCLASSIFIED = {"XSalsa20-Poly1305", "Salsa20", "Poly1305", "tea", "OFB", "BN256
                 "BLAKE2b", "BLAKE2b-256", "BLAKE2s", "BLAKE2s-256", "BLAKE3", "Rabbit", "CAST5", "SipHash-2-4", "aegis128l", "aegis256",
                 "Blake2b512", "falcon512",
                 "blake2b", "blake2s", "CAST5-MODE_CBC", "Camellia", "IDEA", "SEED", "SM3", "SM4", "Falcon-512", "Falcon-1024",
-                "KBKDFCMAC", "X963KDF", "ConcatKDFHash"}
+                "KBKDFCMAC", "X963KDF", "ConcatKDFHash", "AEGIS-128L", "AEGIS-256"}
 rule_tests = [t for t in (Path(__file__).parents[1] / "rules/crypto-asset").rglob("detect-*.*") if t.suffix != ".yaml"]
 messages = {m.strip() for t in rule_tests for line in t.read_text().splitlines()
             if (x := cov.TEST_LINE.match(line)) for m in x.group("msg").split(",")}
@@ -175,12 +175,14 @@ with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as out
     (repo / "A.java").write_text('import javax.crypto.Cipher;\nclass A {\n  Cipher c() throws Exception { return Cipher.getInstance("AES"); }\n}\n')
     (repo / "c.py").write_text("from itsdangerous import URLSafeTimedSerializer\ns = URLSafeTimedSerializer(key)\n")
     (repo / "a.js").write_text(call)
+    (repo / "d.py").write_text("def track_command[F: Callable[..., Any]](name: str) -> Callable[[F], F]:\n    return name\n")
     (repo / "new").mkdir()
     (repo / "new/yarn.lock").write_text(LOCKS[3][1])
     (repo / "new/b.js").write_text(call)
     subprocess.run([sys.executable, "-I", "-B", str(Path(__file__).with_name("cbom-scan.py")), "--repo", str(repo), "-o", out],
                    check=True, capture_output=True)
-    assets = json.loads((Path(out) / "cbom-result.json").read_text())["assets"]
+    scan = json.loads((Path(out) / "cbom-result.json").read_text())
+    assets = scan["assets"]
     got = {(a["name"], tuple(a["locations"]), a["dependency"], a["advisory"]) for a in assets}
 assert got == {("PBKDF2-SHA1", ("a.js:2",), "crypto-js@4.1.1 (package-lock.json)", "GHSA-xwcq-pm8m-c4vf"),
                ("PBKDF2-SHA256", ("new/b.js:2",), "crypto-js@4.2.0 (new/yarn.lock)", None),
@@ -190,6 +192,24 @@ assert got == {("PBKDF2-SHA1", ("a.js:2",), "crypto-js@4.1.1 (package-lock.json)
     f"{got}. A default rule names the algorithm, and the plain literal rule must not add a second asset on its line")
 assert {a["name"]: a["status"] for a in assets}["AES-ECB-PKCS5Padding (SunJCE default)"] == "deprecated"
 print("ok library defaults reach the CBOM")
+assert {"file": "d.py", "reason": "parse error"} in scan.get("skipped_files", []), (
+    f"skipped_files {scan.get('skipped_files')} does not list d.py, which opengrep 2.1.0 cannot parse (Python 3.12 generic function, PEP 695). "
+    "Fix: cbom-scan.py must copy every file in the opengrep errors into skipped_files")
+errors = [{"type": "Timeout", "path": "big.swift", "message": ""},
+          {"type": "Other syntax error", "path": "./slow.ts", "message": "Other syntax error at line slow.ts:1:\n Memprof_limits.Limit_reached: token set"},
+          {"type": ["PartialParsing", [{"file": "p.py"}]], "path": "p.py", "message": "Syntax error"},
+          {"type": "Timeout", "path": "p.py", "message": ""}]
+assert cs.skipped_files(errors) == [{"file": "big.swift", "reason": "timeout"}, {"file": "p.py", "reason": "timeout"}, {"file": "slow.ts", "reason": "timeout"}], (
+    "opengrep reports a per file time limit as Timeout, or as a syntax error with Memprof_limits.Limit_reached (Time_limit.ml sets the token). "
+    "Fix: skipped_files must give reason timeout for both, and timeout wins over parse error for one file")
+first = {"results": [{"path": "a.js", "check_id": "x"}, {"path": "b.js", "check_id": "y"}],
+         "errors": [{"type": "Timeout", "path": "a.js"}, {"type": "PartialParsing", "path": "c.py"}]}
+retry = {"results": [{"path": "a.js", "check_id": "x"}, {"path": "a.js", "check_id": "z"}], "errors": []}
+merged = cs.merge_retry(first, retry, ["a.js"])
+assert merged["results"] == [{"path": "b.js", "check_id": "y"}, {"path": "a.js", "check_id": "x"}, {"path": "a.js", "check_id": "z"}] \
+    and merged["errors"] == [{"type": "PartialParsing", "path": "c.py"}], (
+    f"{merged}. Fix: merge_retry must replace the first scan's results and errors of a retried file with the retry scan's, and keep the other files")
+print("ok skipped files reach the result")
 
 CIPHERSCOPE_COVERED_MIN = 443
 covered = sum(bool(r["covered_by"]) for r in cov.coverage(cov.RULES / "third_party/cipherscope-patterns.toml"))

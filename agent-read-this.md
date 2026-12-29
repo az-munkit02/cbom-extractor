@@ -68,10 +68,14 @@ docker run --rm --platform linux/amd64 --network none \
 The last line of the output is one JSON line. The shape is like this (the numbers here are examples, not a real result):
 
 ```json
-{"legs": {"opengrep": "ok", "cipherscope": "ok"}, "summary": {"algorithm": 0}, "status": {"acceptable": 0, "quantum-vulnerable": 0}, "found_by": {"opengrep": 0, "cipherscope": 0}}
+{"legs": {"opengrep": "ok", "cipherscope": "ok"}, "skipped_files": {"timeout": 0, "parse error": 0}, "summary": {"algorithm": 0}, "status": {"acceptable": 0, "quantum-vulnerable": 0}, "found_by": {"opengrep": 0, "cipherscope": 0}}
 ```
 
 Each value in `legs` must be `ok`. If one is not `ok`, show the user the log file `OUT_DIR/legs/<name>.log` and the value (for example `timeout after 900s`).
+
+`legs` can also hold `opengrep-retry`: opengrep scans a file again on one job when the file timed out in the full scan.
+
+`skipped_files` counts the files that opengrep did not scan in full. `timeout`: opengrep did not scan the file, also after the retry. `parse error`: opengrep did not parse some lines of the file (for example Swift macros, or a Python 3.12 generic function). If a count is not 0, tell the user that findings in these files can be missing. `cbom-result.json` lists each file and its reason in `skipped_files`.
 
 ## 5. Report to the user
 

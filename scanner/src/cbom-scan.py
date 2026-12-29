@@ -20,6 +20,10 @@ ADVISORY = "cbom-extractor:advisory"
 LOCKFILES = ("package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml")
 RULES = os.environ.get("CBOM_RULES", "/opt/cbom/rules/crypto-asset")
 LEG_TIMEOUT_S = int(os.environ.get("CBOM_LEG_TIMEOUT_S", "900"))
+# Per rule and file. Measured 2026-12-29 in the amd64 image on bighelp, 2 scans each: the 5 s default skipped 15 and 16 files, a different set each scan; 30 s skipped 0 in the same scan time.
+OPENGREP_TIMEOUT_S = 30
+# A file that timed out in the full scan is scanned again on one job. Measured 2026-12-29: bighelp 00-vendor-zod-prelude-core.js timed out at 30 s in the full scan and takes 0.9 s alone.
+OPENGREP_RETRY_TIMEOUT_S = 120
 NAME_ONLY = "name only: the file imports no known crypto library, so code may not use this algorithm"
 PRIMITIVES = [
     ("mac", r"hmac|^hs\d"),
@@ -32,6 +36,7 @@ PRIMITIVES = [
     ("hash", r"md\d|sha"),
 ]
 status = {}
+skipped = []
 
 def run(leg, cmd, log_path, cwd=None, timeout=LEG_TIMEOUT_S):
     with open(log_path, "w") as log:
@@ -47,14 +52,44 @@ def primitive_of(name):
     low = name.lower()
     return next((p for p, rx in PRIMITIVES if re.search(rx, low)), "other")
 
+def skipped_files(errors):
+    found = {}
+    for e in errors:
+        path = (e.get("path") or "").removeprefix("./")
+        if not path:
+            continue
+        kind = e["type"] if isinstance(e["type"], str) else e["type"][0]
+        if kind == "Timeout" or "Limit_reached" in str(e.get("message", "")):
+            found[path] = "timeout"
+        else:
+            found.setdefault(path, "parse error")
+    return [{"file": f, "reason": r} for f, r in sorted(found.items())]
+
+def merge_retry(data, retry, files):
+    again = set(files)
+    keep = lambda items: [x for x in items if (x.get("path") or "").removeprefix("./") not in again]
+    return {**data, "results": keep(data.get("results", [])) + retry.get("results", []),
+            "errors": keep(data.get("errors", [])) + retry.get("errors", [])}
+
+def retry_timeouts(repo, legs, data):
+    files = [s["file"] for s in skipped_files(data.get("errors", [])) if s["reason"] == "timeout"]
+    if not files:
+        return data
+    out = legs / "opengrep-retry.json"
+    run("opengrep-retry", ["opengrep", "scan", "--config", RULES, "--json", f"--json-output={out}", "--quiet", "--no-git-ignore",
+                           "--jobs=1", f"--timeout={OPENGREP_RETRY_TIMEOUT_S}", "--", *files], legs / "opengrep-retry.log", cwd=repo)
+    return merge_retry(data, json.loads(out.read_text()), files) if out.exists() else data
+
 def opengrep_leg(repo, legs):
     out = legs / "opengrep.json"
     run("opengrep", ["opengrep", "scan", "--config", RULES, "--json", f"--json-output={out}", "--quiet", "--no-git-ignore",
-                       *[f"--exclude={d}" for d in sorted(TEST_DIRS)], "."],
+                       f"--timeout={OPENGREP_TIMEOUT_S}", *[f"--exclude={d}" for d in sorted(TEST_DIRS)], "."],
         legs / "opengrep.log", cwd=repo)
     if not out.exists():
         return []
-    results = json.loads(out.read_text()).get("results", [])
+    data = retry_timeouts(repo, legs, json.loads(out.read_text()))
+    skipped.extend(skipped_files(data.get("errors", [])))
+    results = data.get("results", [])
     django_hashers(results)
     imports = crypto_import_check(repo)
     groups, confirmed = {}, set()
@@ -369,6 +404,7 @@ def main():
     result = {
         "input": {"repo": repo.name, "policy_date": POLICY_DATE},
         "legs": status,
+        "skipped_files": skipped,
         "bom": "cbom.cdx.json",
         "summary": dict(Counter(a["type"] for a in assets)),
         "status": dict(Counter(a["status"] for a in assets)),
@@ -377,7 +413,7 @@ def main():
         "assets": assets,
     }
     (out / "cbom-result.json").write_text(json.dumps(result, indent=2))
-    print(json.dumps({"legs": status, "summary": result["summary"], "status": result["status"],
+    print(json.dumps({"legs": status, "skipped_files": dict(Counter(x["reason"] for x in skipped)), "summary": result["summary"], "status": result["status"],
                       "found_by": dict(Counter(a["found_by"] for a in assets))}))
 
 if __name__ == "__main__":
