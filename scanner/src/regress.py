@@ -1,4 +1,4 @@
-"""Scan each target/<name>/src into a new folder, in the cbom-extractor:dev image with cbom-scan.py and the rules of this working tree.
+"""Scan each target/<name>/src (or each folder in --repos) into a new folder, in the cbom-extractor:dev image with cbom-scan.py and the rules of this working tree.
 With --base, list per target the findings (file:line, family) that were lost or gained, and the lines whose assets changed
 (name, family, primitive, status, advisory, dependency), write diff.json, and exit 1 if any finding was lost."""
 import argparse
@@ -50,19 +50,26 @@ if __name__ == "__main__":
     ap.add_argument("out", type=Path, help="new output folder")
     ap.add_argument("--base", type=Path, help="earlier output folder to compare with")
     ap.add_argument("--only", nargs="+", help="target names (default: every target/<name>/src)")
+    ap.add_argument("--repos", type=Path, help="scan each folder in this folder, not target/<name>/src")
     args = ap.parse_args()
     if args.out.exists() and any(args.out.iterdir()):
         sys.exit(f"{args.out} is not empty. Fix: give a new folder, so an earlier run stays for comparison")
     pinned = re.findall(r"^fetch (\S+)", (TARGETS / "fetch-targets.sh").read_text(), re.M)
     missing = [t for t in pinned if not (TARGETS / t / "src").is_dir()]
-    if missing and not args.only:
+    if missing and not args.only and not args.repos:
         sys.exit(f"targets not fetched: {missing}. Fix: run target/fetch-targets.sh")
     check_image()
-    for t in args.only or sorted(p.parent.name for p in TARGETS.glob("*/src")):
+    repos = {p.name: p.resolve() for p in sorted(args.repos.iterdir()) if p.is_dir()} if args.repos else \
+        {p.parent.name: p for p in sorted(TARGETS.glob("*/src"))}
+    if unknown := set(args.only or ()) - set(repos):
+        sys.exit(f"--only names not found: {sorted(unknown)}. Fix: use folder names from {args.repos or TARGETS}")
+    for t, src in repos.items():
+        if args.only and t not in args.only:
+            continue
         out = (args.out / t).resolve()
         out.mkdir(parents=True)
         with open(out / "run.log", "w") as log:
-            code = subprocess.run([*DOCKER, "--network", "none", "-v", f"{ROOT / 'scanner'}:/scanner:ro", "-v", f"{TARGETS / t / 'src'}:/src:ro",
+            code = subprocess.run([*DOCKER, "--network", "none", "-v", f"{ROOT / 'scanner'}:/scanner:ro", "-v", f"{src}:/src:ro",
                                    "-v", f"{out}:/out", "-e", "CBOM_RULES=/scanner/rules/crypto-asset", "--entrypoint", "python3", IMAGE,
                                    "-I", "-B", "/scanner/src/cbom-scan.py"], stdout=log, stderr=subprocess.STDOUT).returncode
         legs = json.loads((out / "cbom-result.json").read_text())["legs"] if code == 0 else {}
