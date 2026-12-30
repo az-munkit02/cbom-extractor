@@ -235,7 +235,7 @@ assert merged["results"] == [{"path": "b.js", "check_id": "y"}, {"path": "a.js",
     f"{merged}. Fix: merge_retry must replace the first scan's results and errors of a retried file with the retry scan's, and keep the other files")
 print("ok skipped files reach the result")
 
-CIPHERSCOPE_COVERED_MIN = 443
+CIPHERSCOPE_COVERED_MIN = 445
 covered = sum(bool(r["covered_by"]) for r in cov.coverage(cov.RULES / "third_party/cipherscope-patterns.toml"))
 assert covered >= CIPHERSCOPE_COVERED_MIN, (f"rule tests prove {covered} cipherscope entries, fewer than {CIPHERSCOPE_COVERED_MIN}. "
                                             "Fix: restore the rule test that proved the lost entry (cipherscope-coverage.py -o lists them)")
