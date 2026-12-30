@@ -11,9 +11,6 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
-SKIP_DIRS = {".git", "node_modules"}
-# ponytail: test dirs by name; "it" (Maven src/it) also hits an Italian locale dir, harmless for crypto.
-TEST_DIRS = {"test", "tests", "__tests__", "spec", "it"}
 FOUND_BY = "cbom-extractor:found_by"
 EXECUTED_BY = "cbom-extractor:executed_by"
 DEPENDENCY = "cbom-extractor:dependency"
@@ -76,7 +73,7 @@ def retry_timeouts(repo, legs, data):
 def opengrep_leg(repo, legs):
     out = legs / "opengrep.json"
     run("opengrep", ["opengrep", "scan", "--config", RULES, "--json", f"--json-output={out}", "--quiet", "--no-git-ignore",
-                       f"--timeout={OPENGREP_TIMEOUT_S}", *[f"--exclude={d}" for d in sorted(TEST_DIRS)], "."],
+                       f"--timeout={OPENGREP_TIMEOUT_S}", "."],
         legs / "opengrep.log", cwd=repo)
     if not out.exists():
         return []
@@ -213,7 +210,7 @@ def cipherscope_leg(repo, legs):
     for row in out.read_text().splitlines():
         f = json.loads(row)
         path = f["path"].removeprefix("./")
-        if f["assetType"] != "algorithm" or (SKIP_DIRS | TEST_DIRS).intersection(Path(path).parts):
+        if f["assetType"] != "algorithm":
             continue
         meta = f.get("metadata") or {}
         size = meta.get("keySize")

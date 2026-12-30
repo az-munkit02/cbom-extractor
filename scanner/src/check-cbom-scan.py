@@ -216,6 +216,17 @@ assert again["assets"] == [] and set(again["legs"].values()) == {"not installed"
     f"assets {[a['locations'] for a in again['assets']]}, legs {again['legs']}: a scan whose scanners did not run reports findings "
     "from an earlier scan into the same folder. Fix: cbom-scan.py must remove the earlier scanner output before the scanners run")
 print("ok a second scan into one folder shows only its own findings")
+with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as out:
+    for d in ("tests", "node_modules/x"):
+        (Path(repo) / d).mkdir(parents=True)
+        (Path(repo) / d / "t.py").write_text('import hashlib\nhashlib.md5(b"x")\n')
+    subprocess.run([sys.executable, "-I", "-B", str(Path(__file__).with_name("cbom-scan.py")), "--repo", repo, "-o", out],
+                   check=True, capture_output=True)
+    found = {loc for a in json.loads((Path(out) / "cbom-result.json").read_text())["assets"] for loc in a["locations"]}
+assert {"tests/t.py:2", "node_modules/x/t.py:2"} <= found, (
+    f"locations {sorted(found)}. Decision 2026-12-30: the CBOM shows every finding that a scanner reports, also in test folders. "
+    "Fix: cbom-scan.py must not add --exclude or a path filter; only the defaults of the scanners themselves skip files")
+print("ok findings in test folders reach the CBOM")
 assert {"file": "d.py", "reason": "parse error"} in scan.get("skipped_files", []), (
     f"skipped_files {scan.get('skipped_files')} does not list d.py, which opengrep 2.1.0 cannot parse (Python 3.12 generic function, PEP 695). "
     "Fix: cbom-scan.py must copy every file in the opengrep errors into skipped_files")
