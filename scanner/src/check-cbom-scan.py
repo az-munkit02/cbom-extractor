@@ -27,6 +27,7 @@ cases = {"sha256": "SHA2", "SHA-1": "SHA1", "sha1WithRSAEncryption": "RSA", "ecP
          "AES128-GCM": "AES", "aes/ecb/pkcs5padding": "AES", "DESede": "3DES", "des": "DES", "md5": "MD5", "sha3-256": "SHA3", "SHA384": "SHA2", "sha3_512": "SHA3", "SHA3": "SHA3", "sha-3": "SHA3", "sha3-224": "SHA224", "RC4Drop": "RC4", "sha3_224": "SHA224", "SHA3_224": "SHA224", "SHA3_256": "SHA3", "P256-KeyAgreement": "ECDH", "ECDH-P384": "ECDH", "ECDSA-P521": "ECDSA", "HKDF": "HKDF", "HKDF-sha256": "HKDF", "sha384": "SHA2", "sha3withrsa": "RSA", "EC-P-256": "ECDSA",
          "SHA-224": "SHA224", "hmacsha1": "HMAC", "EC-256 private-key": "ECDSA", "argon2id": "ARGON2"}
 # Cloud KMS enum spellings (AWS, GCP, Azure Go SDK, Vault transit).
+cases |= {"SM4/GCM/NoPadding": "SM4", "SM4": "SM4", "SHA1PRNG": None}
 cases |= {"EccNistP256": "ECDSA", "ECC_SECG_P256K1": "ECDSA", "ECC_NIST_EDWARDS25519": "EDDSA", "RsassaPssSha256": "RSA",
           "ECDSA_SHA_384": "ECDSA", "ML_KEM_768": "ML-KEM", "MlDsa65": "ML-DSA", "EC_SIGN_P384_SHA384": "ECDSA",
           "EC_SIGN_ED25519": "EDDSA", "PQ_SIGN_ML_DSA_65": "ML-DSA", "A256GCM": "AES", "RSAOAEP256": "RSA",
@@ -60,13 +61,13 @@ assert families == set(cs.FAMILY_PRIMITIVES) and set(cs.FAMILY_PRIMITIVES.values
     f"not CycloneDX: {sorted(set(cs.FAMILY_PRIMITIVES.values()) - CYCLONEDX_PRIMITIVES)}. Fix: give each FAMILIES family one CycloneDX primitive in FAMILY_PRIMITIVES")
 primitives = {"PBKDF2-HMAC-sha256": "kdf", "HKDF-SHA256": "kdf", "ML-KEM-768": "kem", "ML-DSA-65": "signature", "EC-P-256": "signature",
               "DH-2048": "key-agree", "RS256": "signature", "RSA-PSS": "signature", "RSA-OAEP-256": "pke", "HmacSHA256": "mac",
-              "SHAKE256": "xof", "Camellia": "block-cipher", "md4": "hash"}
+              "SHAKE256": "xof", "Camellia": "block-cipher", "md4": "hash", "SHA1PRNG": "drbg", "SM4/GCM/NoPadding": "block-cipher"}
 bad = {k: (cs.primitive_of(k), v) for k, v in primitives.items() if cs.primitive_of(k) != v}
 assert not bad, f"{bad}. Fix: the CBOM primitive follows the family (FAMILY_PRIMITIVES); PRIMITIVES is only for names with no family"
 UNCLASSIFIED = {"XSalsa20-Poly1305", "Salsa20", "Poly1305", "tea", "OFB", "BN256", "MD4", "RIPEMD160", "SHAKE256",
                 "BLAKE2b", "BLAKE2b-256", "BLAKE2s", "BLAKE2s-256", "BLAKE3", "Rabbit", "CAST5", "SipHash-2-4", "aegis128l", "aegis256",
                 "Blake2b512", "falcon512",
-                "blake2b", "blake2s", "CAST5-MODE_CBC", "Camellia", "IDEA", "SEED", "SM3", "SM4", "Falcon-512", "Falcon-1024",
+                "blake2b", "blake2s", "CAST5-MODE_CBC", "Camellia", "IDEA", "SEED", "SM3", "SHA1PRNG", "Falcon-512", "Falcon-1024",
                 "KBKDFCMAC", "X963KDF", "ConcatKDFHash", "AEGIS-128L", "AEGIS-256"}
 rule_tests = [t for t in (Path(__file__).parents[1] / "rules/crypto-asset").rglob("detect-*.*") if t.suffix != ".yaml"]
 messages = {m.strip() for t in rule_tests for line in t.read_text().splitlines()
