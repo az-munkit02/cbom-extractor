@@ -251,7 +251,7 @@ FAMILIES = [
     ("SHA2", r"sha-?(2|256|384|512)"),
     ("3DES", r"3des|des3|tripledes|desede|des-?ede|tdea"),
     ("DES", r"^des\b"),
-    ("AES", r"aes|rijndael|^a(128|192|256)(gcm|kw|cbc)"), ("RC4", r"rc4|arcfour"), ("RC2", r"rc2"), ("BLOWFISH", r"blowfish|^bf\b"), ("CHACHA20", r"chacha"),
+    ("AES", r"aes|rijndael|^a(128|192|256)(gcm|kw|cbc)"), ("RC4", r"rc4|arcfour"), ("RC2", r"rc2"), ("BLOWFISH", r"blowfish|^bf\b"), ("CHACHA20", r"chacha"), ("SM4", r"^sm4\b"),
 ]
 # Values from the CycloneDX 1.7 schema, cryptoProperties.algorithmProperties.primitive. PRIMITIVES names only what has no family.
 FAMILY_PRIMITIVES = {
@@ -259,11 +259,12 @@ FAMILY_PRIMITIVES = {
     "ML-KEM": "kem", "ECDH": "key-agree", "DH": "key-agree", "HMAC": "mac",
     "BCRYPT": "kdf", "ARGON2": "kdf", "SCRYPT": "kdf", "PBKDF2": "kdf", "HKDF": "kdf",
     "MD5": "hash", "SHA1": "hash", "SHA224": "hash", "SHA2": "hash", "SHA3": "hash",
-    "AES": "block-cipher", "3DES": "block-cipher", "DES": "block-cipher", "RC2": "block-cipher", "BLOWFISH": "block-cipher",
+    "AES": "block-cipher", "3DES": "block-cipher", "DES": "block-cipher", "RC2": "block-cipher", "BLOWFISH": "block-cipher", "SM4": "block-cipher",
     "RC4": "stream-cipher", "CHACHA20": "stream-cipher",
 }
 RSA_SIGNATURE = r"withrsa|sign|^(rs|ps)\d|rsassa|pss|^rsasha"
 PRIMITIVES = [
+    ("drbg", r"prng|drbg"),
     ("xof", r"shake"),
     ("mac", r"hmac|^hs\d"),
     ("signature", r"with(rsa|ecdsa|dsa)|^(rs|es|ps)\d|ecdsa|ed25519|ed448|eddsa|rsassa"),
