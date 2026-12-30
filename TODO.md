@@ -114,10 +114,10 @@
 - [x] Docker path (2026-12-17): image rebuilt with the new rules (opengrep 2.1.0 inside); go-view gives the same opengrep findings as the local run, in 3.4 s
 - [x] ~/.local/bin/opengrep stays 1.11.5 (decided 2026-12-28 by user): run the rule tests and checks in the cbom-extractor:dev image, which has v2.1.0 (check-cbom-scan.py gives the command)
 - [ ] Real code proof: 100 of 309 rule ids hit real code in the 21 targets (2026-12-17); the other ids have only test proof
-- [ ] TEST_DIRS (cbom-scan.py) does not know Kotlin and Android test source sets: commonTest, jvmTest, iosTest, androidTest, androidUnitTest. halcyon: 9 PBKDF2 findings from src/commonTest (2026-12-17). Changing it drops findings in other targets, so run regress.py and read the lost list
+- [x] TEST_DIRS (cbom-scan.py) does not know Kotlin and Android test source sets: commonTest, jvmTest, iosTest, androidTest, androidUnitTest. halcyon: 9 PBKDF2 findings from src/commonTest (2026-12-17). Changing it drops findings in other targets, so run regress.py and read the lost list Closed 2026-12-30: cbom-scan.py has no TEST_DIRS now, so these findings stay in the CBOM.
 - [ ] Every language a rule lists in languages: should have a test file in that language (a check in check-rules.py). Kotlin was listed with no .kt test until 2026-12-17; csharp, ruby, php and others may still be
 - [ ] Literal rule reports compared strings as uses: halcyon DefaultTLSProcessor.kt:100 "MD5", "SHA1" are when-branch keys (disallowed MD5 reported, the code uses SHA-256)
-- [ ] cipherscope findings in test files are kept (opengrep skips *_test.go and test dirs); filter cipherscope results with the same test rule
+- [x] Findings in test files (decision 2026-12-30): keep them all. cbom-scan.py has no folder filter and passes no --exclude. The defaults of the scanners still skip files: opengrep 2.1.0 skips .git/, .venv/, build/, dist/, node_modules/, vendor/, *.min.js and *_test.go; cipherscope skips none of these (probe 2026-12-30).
 - [ ] protocol and certificate assets (out of scope now): TLS versions (tls.VersionTLS10, SSL30), x509 Verify, ParsePKIX/PKCS8 key material
 - [ ] gotcha: opengrep --taint-intrafile writes call_graph.dot into the cwd (it did in 6 targets; removed)
 - [x] Rust rules (2026-12-16): crypto-asset/rust/, 8 rule files with opengrep tests (36/36). Libraries from cipherscope (ring, openssl, RustCrypto, pqcrypto, oqs) plus jsonwebtoken, bcrypt, argon2, scrypt, pbkdf2, blake3, dalek. crypto-literal-algorithm now also runs on Rust
@@ -137,9 +137,7 @@
   - causes: component hash field names "md5"/"sha1" (28, dependency-track), *.test.ts beside source (20), PEM header only placeholders (9), tests.py (4), Rust #[cfg(test)] key, Storybook sample, docs site, Javadoc PEM
   - labels are one reviewer (Claude), judgment, 3 repos only
 - [ ] Precision fixes (estimate on the same labels, so optimistic: FP 16.4% -> 13.1%, 397 -> 244 findings, 2 unique correct lost):
-  - skip test files by name (*.test.ts, *.spec.js, tests.py, test_*.py, *_test.go, *Test.java): -29 FP
-  - skip */migrations/*: -43 copy, -2 correct (md5/sha256 run inside a data migration)
-  - skip files with a generated header ("Code generated", "auto generated", "DO NOT EDIT"): -31 copy
+  - dropped 2026-12-30 (the CBOM shows every finding): skip test files by name (-29 FP), skip */migrations/* (-43 copy, -2 correct), skip files with a generated header (-31 copy)
   - PEM scan needs a body after the header: -9 FP
   - dedupe same file:line:family: -55
   - still open: bare hash names used as data field names (dependency-track 28) need context in crypto-literal-algorithm; Rust #[cfg(test)] modules
